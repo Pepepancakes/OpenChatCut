@@ -169,6 +169,42 @@ export interface ProbeMeta {
   resolutionChanges?: readonly VideoSize[];
   /** Keyframe gaps exceed the seekable limit (see parseLongGop). */
   longGop?: boolean;
+  /** HDR transfer of the source (phone HLG / HDR10 PQ); absent for SDR. */
+  hdrTransfer?: HdrTransfer;
+}
+
+export type HdrTransfer = 'hlg' | 'pq';
+
+/** HDR transfer characteristic from an ffprobe video stream, if any. */
+export function hdrTransferOf(stream: Record<string, unknown>): HdrTransfer | undefined {
+  const transfer = String(stream.color_transfer ?? '').toLowerCase();
+  if (transfer === 'arib-std-b67') return 'hlg';
+  if (transfer === 'smpte2084') return 'pq';
+  return undefined;
+}
+
+/**
+ * Filters that tone-map an HDR (HLG/PQ, BT.2020) source to SDR BT.709.
+ * Without this the 8-bit proxy keeps HDR-coded samples and looks washed out
+ * wherever the player or renderer does not tone-map on playback.
+ */
+export function hdrToSdrFilters(transfer: HdrTransfer | undefined): string[] {
+  if (!transfer) return [];
+  return [
+    'zscale=t=linear:npl=100',
+    'format=gbrpf32le',
+    'zscale=p=bt709',
+    'tonemap=tonemap=hable:desat=0',
+    'zscale=t=bt709:m=bt709:r=tv',
+    'format=yuv420p',
+  ];
+}
+
+/** Output tags for a proxy that has been tone-mapped to SDR. */
+export function sdrColorArgs(transfer: HdrTransfer | undefined): string[] {
+  return transfer
+    ? ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv']
+    : [];
 }
 
 // Interval between forced keyframes when the source GOP is too long to seek.
@@ -238,6 +274,7 @@ export async function probeVideo(path: string, signal?: AbortSignal): Promise<Pr
   if (!sourceBitrate && duration > 0) sourceBitrate = Math.floor((size * 8) / duration);
   const avgFrameRate = parseFrameRate(video.avg_frame_rate);
   const nominalFrameRate = parseFrameRate(video.r_frame_rate);
+  const hdrTransfer = hdrTransferOf(video);
   const parsedFrameCount = Number(video.nb_frames);
   const frameCount = Number.isInteger(parsedFrameCount) && parsedFrameCount > 0 ? parsedFrameCount : undefined;
   // Stream headers only describe the first frame. Browser recordings start
@@ -267,6 +304,7 @@ export async function probeVideo(path: string, signal?: AbortSignal): Promise<Pr
     variableFrameRate: isVariableFrameRate(avgFrameRate, nominalFrameRate),
     ...(summary && summary.sizes.length > 1 ? { resolutionChanges: summary.sizes } : {}),
     ...(summary ? { longGop: summary.longGop } : {}),
+    ...(hdrTransfer ? { hdrTransfer } : {}),
   };
 }
 
@@ -286,14 +324,16 @@ export interface NormalizeStreamPlan {
 
 export { normalizationInfo } from './media-normalization-info.ts';
 export function resolveStreamPlan(
-  meta: Pick<ProbeMeta, 'videoCodec' | 'audioCodec' | 'hasAudio'> & Pick<Partial<ProbeMeta>, 'resolutionChanges'>,
+  meta: Pick<ProbeMeta, 'videoCodec' | 'audioCodec' | 'hasAudio'>
+    & Pick<Partial<ProbeMeta>, 'resolutionChanges' | 'hdrTransfer'>,
   optimizeOutput: boolean,
   convertToCfr: boolean,
 ): NormalizeStreamPlan {
   return {
     // A stream copy would keep the mid-stream size switches.
+    // HDR sources are re-encoded so the proxy can be tone-mapped to SDR.
     transcodeVideo: optimizeOutput || convertToCfr || Boolean(meta.resolutionChanges)
-      || !compatibleVideoCodec(meta.videoCodec),
+      || Boolean(meta.hdrTransfer) || !compatibleVideoCodec(meta.videoCodec),
     transcodeAudio: meta.hasAudio && (optimizeOutput || !compatibleAudioCodec(meta.audioCodec)),
   };
 }
@@ -334,6 +374,9 @@ export function normalizeReason(
     const sizes = meta.resolutionChanges.map((size) => `${size.width}x${size.height}`).join(' -> ');
     compatibility.push(`resolution changes mid-stream (${sizes})`);
   }
+  if (meta.hdrTransfer) {
+    compatibility.push(`HDR source (${meta.hdrTransfer.toUpperCase()}) is tone-mapped to SDR`);
+  }
   if (forceCfr) return 'constant frame rate conversion requested';
   if (!compatibleVideoCodec(meta.videoCodec)) {
     compatibility.push(`video codec ${meta.videoCodec || 'unknown'} is not browser-aligned`);
@@ -363,6 +406,8 @@ interface TranscodeVideoOptions {
   readonly convertToCfr: boolean;
   /** Source keyframes are too sparse to seek; place one every second. */
   readonly forceKeyframes?: boolean;
+  /** Tone-map this HDR transfer to SDR BT.709. */
+  readonly hdrTransfer?: HdrTransfer;
 }
 
 /** Input-side arguments shared by every normalization attempt. */
@@ -407,6 +452,8 @@ export async function encodeTranscodedVideo(
     const fps = String(Math.round(options.targetFps * 1000) / 1000);
     filters.push(`fps=fps=${fps}:start_time=0:round=near`);
   }
+  // After scale/fps so the float tone-mapping runs on the smaller, final frames.
+  filters.push(...hdrToSdrFilters(options.hdrTransfer));
   const proxyQuality = await probeEncoderQualityMode(ffmpeg, preferred);
   throwIfNormalizationAborted(signal);
   let lastError: unknown;
@@ -430,6 +477,7 @@ export async function encodeTranscodedVideo(
         ...(proxyQuality ? { hardwareQuality: 23, qualityMode: proxyQuality } : {}),
       }),
       '-profile:v', 'high',
+      ...sdrColorArgs(options.hdrTransfer),
       ...(options.convertToCfr ? ['-fps_mode', 'cfr'] : []),
       ...(options.forceKeyframes
         ? ['-force_key_frames', `expr:gte(t,n_forced*${FORCED_KEYFRAME_INTERVAL_SECONDS})`]
@@ -483,7 +531,11 @@ export async function encodeNormalized(
     { inputPath, hasAudio: meta.hasAudio },
     audioArgs,
     outputArgs,
-    { targetW, targetH, targetBitrate, targetFps, convertToCfr, forceKeyframes: meta.longGop === true },
+    {
+      targetW, targetH, targetBitrate, targetFps, convertToCfr,
+      forceKeyframes: meta.longGop === true,
+      ...(meta.hdrTransfer ? { hdrTransfer: meta.hdrTransfer } : {}),
+    },
     outputPath,
     { preferred },
     signal,
