@@ -1,0 +1,14 @@
+# Family-fork override: run the editor locally with one host folder of videos
+# visible to the Agent, read-only.
+#
+#   FAMILY_VIDEO_DIR="C:/Users/you/Videos" docker compose -f docker-compose.yml -f docker-compose.family.yml up -d --build
+#
+# The base file already publishes the editor on 127.0.0.1 only. Keep it that
+# way: the editor trusts anything that can reach it.
+services:
+  openchatcut:
+    environment:
+      AGENT_IMPORT_ROOTS: /import
+    volumes:
+      - ${FAMILY_VIDEO_DIR:?set FAMILY_VIDEO_DIR to the folder of videos to share}:/import:ro
+      - ./family/skills/family-mashup:/home/node/.openchatcut/skills/family-mashup:ro

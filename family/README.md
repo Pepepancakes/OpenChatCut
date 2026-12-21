@@ -1,0 +1,52 @@
+# Family fork notes
+
+This fork is pinned at upstream commit `bc6aaaf4` (21 Dec 2026, version 0.2.18)
+and is maintained for private family use. Upstream is not followed
+automatically; pull from it only on purpose.
+
+## What this fork changes
+
+1. **HDR phone video is tone-mapped at import** (`server/media-normalization.ts`).
+   HLG / HDR10 sources are converted to SDR BT.709 when the editing proxy is
+   made, and the proxy is tagged BT.709. Upstream kept HDR-coded samples in an
+   8-bit proxy, which looks washed out wherever playback does not tone-map.
+2. **Dependency fixes.** `npm audit fix` (non-breaking): 20 known advisories
+   down to 16, both criticals cleared (Vite dev-server RCE, cross-spawn
+   injection on Windows). The remaining 16 need major-version bumps of the
+   Remotion and Electron build tooling, or sit in the e2b cloud-sandbox
+   feature this fork does not use.
+3. **Lockfile uses the official npm registry** for the three packages upstream
+   resolved from a mirror (same packages; integrity hashes unchanged).
+4. **`family-mashup` skill** (`family/skills/family-mashup/`): the recipe for a
+   beat-cut family video. Copy that folder to `~/.openchatcut/skills/`
+   (Windows: `%USERPROFILE%\.openchatcut\skills\`) or use the Docker override.
+5. **`docker-compose.family.yml`**: shares one host video folder read-only.
+
+## Running it
+
+From source (Node 24.22+):
+
+    npm ci
+    npm run dev          # then open http://localhost:5199
+
+Set `AGENT_IMPORT_ROOTS` to the video folder before starting so the Agent can
+import from it. Connect Claude Code with the endpoint and token shown in the
+editor's MCP guide.
+
+Or with Docker, see the header of `docker-compose.family.yml`.
+
+## Safety habits
+
+- Never start the dev server with a network host flag or publish the port
+  beyond 127.0.0.1.
+- Leave cloud generation, web, and social-publishing providers unconfigured
+  unless you need one; they only work with keys you add.
+- Source videos are imported as copies; originals are not changed.
+
+## Known gaps (from testing on 21 Dec 2026)
+
+- Import re-encodes every clip at full quality and is slow without a hardware
+  H.264 encoder; a batch that exceeds five minutes fails and must be retried
+  in smaller batches.
+- Tone-mapping adds time to import; it has not been timed on a GPU machine.
+- The Docker override and the skill have not been run end to end.
