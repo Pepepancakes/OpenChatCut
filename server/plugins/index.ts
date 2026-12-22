@@ -60,11 +60,13 @@ import { getKey } from "../keystore.ts";
 
 import { installSystemProxy } from '../net.ts';
 import { requestShapeGatePlugin } from './request-shape-gate';
+import { networkRejectionGuardPlugin } from './network-rejection-guard';
 import { systemFontsPlugin } from './system-fonts.ts';
 
 export function serverPlugins(options: { projectStoreHttp?: boolean; confirmSkillExecution?: ConfirmSkillExecution } = {}): Plugin[] {
   installSystemProxy();
   return [
+    networkRejectionGuardPlugin(),
     requestShapeGatePlugin(),
     systemFontsPlugin(),
     crossOriginIsolationPlugin(),

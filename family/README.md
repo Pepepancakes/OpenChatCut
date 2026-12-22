@@ -25,7 +25,13 @@ automatically; pull from it only on purpose.
 5. **Skill files load on Windows** (`server/skills-files.ts`): support files
    in a custom skill are keyed with forward slashes, so `references/...`
    resolves on Windows as it does elsewhere.
-6. **`docker-compose.family.yml`**: shares one host video folder read-only.
+6. **No automatic upstream update check** (`src/ui/upstreamUpdate.ts`): a
+   source checkout no longer calls GitHub on startup. The manual button in
+   Settings still works.
+7. **A failed background download no longer stops the server**
+   (`server/plugins/network-rejection-guard.ts`): unhandled rejections that are
+   only connection failures are logged; anything else still exits as before.
+8. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 
