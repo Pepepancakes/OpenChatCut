@@ -91,14 +91,13 @@ on a beat is frame 0. One beat is `fps * 60 / bpm` frames.
 **Colour split.** `builtin:fx-rgb-split` (`type: effect`, `targetItemId`) on the
 shots in the one-beat run, and nowhere else.
 
-**Overlay: neon frame, beat bars, countdown.** The file
-[references/beat-frame-overlay.jsx](references/beat-frame-overlay.jsx) is a
-transparent 1080x1920 motion graphic; its editable properties are in
-[references/beat-frame-overlay.props.json](references/beat-frame-overlay.props.json).
+**Overlay: neon frame, beat bars, countdown.** The code and its editable
+properties are in the *Overlay source* appendix at the end of this file. It is
+a transparent 1080x1920 motion graphic. Use it as written; do not rewrite it.
 
-1. Create it with `create_motion_graphic_from_code` (`code` = the file,
-   `properties` = the JSON, `width: 1080`, `height: 1920`, duration = the whole
-   video). **Do this before `begin_edit_session`.** It acts on the live project,
+1. Create it with `create_motion_graphic_from_code` (`code` = the JSX block,
+   `properties` = the JSON block, `width: 1080`, `height: 1920`, duration = the
+   whole video). **Do this before `begin_edit_session`.** It acts on the live project,
    and doing it mid-draft can orphan the draft; if that happens, call
    `recover_edit_session` with `action: discard` and redo the draft.
 2. Set `bpm` from `detect_beats`, `beatOffsetSeconds` to the time of the first
@@ -139,3 +138,135 @@ Fonts for the countdown font; pick a bundled family with `search_fonts`.
 - "Almost" after a timing change — nudge by frames, do not restructure.
 - "Review it yourself and improve it" — do step 7 properly, list what you found,
   then fix it; keep the parts the user already approved (lock those clips).
+
+## Overlay source
+
+`code` for `create_motion_graphic_from_code`:
+
+```jsx
+const Component = ({ item }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const props = item.props || {};
+  const bpm = props.bpm;
+  const beatOffsetSeconds = props.beatOffsetSeconds;
+  const accentColor = props.accentColor;
+  const secondaryColor = props.secondaryColor;
+  const showBars = props.showBars;
+  const countdownAtSeconds = props.countdownAtSeconds;
+  const fontFamily = props.fontFamily;
+
+  const beatSeconds = 60 / bpm;
+  const seconds = frame / fps - beatOffsetSeconds;
+  const beatPosition = Math.max(0, seconds / beatSeconds);
+  const beatIndex = Math.floor(beatPosition);
+  const phase = beatPosition - beatIndex;
+  const pulse = seconds < 0 ? 0 : Math.exp(-phase * 5);
+
+  const rootStyle = {
+    position: "absolute",
+    inset: 0,
+    backgroundColor: "transparent",
+    overflow: "hidden",
+  };
+
+  const frameOpacity = 0.35 + 0.65 * pulse;
+  const glow = 10 + 26 * pulse;
+  const frameStyle = {
+    position: "absolute",
+    left: "3%",
+    right: "3%",
+    top: "1.8%",
+    bottom: "1.8%",
+    border: "4px solid " + accentColor,
+    borderRadius: 6,
+    opacity: frameOpacity,
+    boxShadow: "0 0 " + glow + "px " + accentColor + ", inset 0 0 " + glow + "px " + accentColor,
+  };
+
+  const cornerLength = 96;
+  const cornerBase = { position: "absolute", width: cornerLength, height: cornerLength, borderColor: "#ffffff", borderStyle: "solid", borderWidth: 0 };
+  const corners = [
+    { ...cornerBase, left: "3%", top: "1.8%", borderLeftWidth: 7, borderTopWidth: 7 },
+    { ...cornerBase, right: "3%", top: "1.8%", borderRightWidth: 7, borderTopWidth: 7 },
+    { ...cornerBase, left: "3%", bottom: "1.8%", borderLeftWidth: 7, borderBottomWidth: 7 },
+    { ...cornerBase, right: "3%", bottom: "1.8%", borderRightWidth: 7, borderBottomWidth: 7 },
+  ];
+  const cornerNodes = corners.map((style, index) => <div key={"corner-" + index} style={style} />);
+
+  const barCount = 24;
+  const barNodes = [];
+  for (let k = 0; k < barCount; k += 1) {
+    const level = 0.25 + 0.75 * random("bar-" + beatIndex + "-" + k);
+    const lowBias = 1 - 0.45 * (k / (barCount - 1));
+    const barHeight = 14 + 210 * level * lowBias * (0.3 + 0.7 * pulse);
+    const mix = k / (barCount - 1);
+    const barColor = interpolateColors(mix, [0, 1], [accentColor, secondaryColor]);
+    const barStyle = {
+      flex: 1,
+      height: barHeight,
+      backgroundColor: barColor,
+      borderRadius: 3,
+      boxShadow: "0 0 14px " + barColor,
+    };
+    barNodes.push(<div key={"bar-" + k} style={barStyle} />);
+  }
+  const barsStyle = {
+    position: "absolute",
+    left: "8%",
+    right: "8%",
+    bottom: "5%",
+    height: 240,
+    display: showBars ? "flex" : "none",
+    alignItems: "flex-end",
+    gap: 12,
+    opacity: 0.9,
+  };
+
+  const countdownElapsed = frame / fps - countdownAtSeconds;
+  const countdownStep = Math.floor(countdownElapsed / beatSeconds);
+  const countdownActive = countdownAtSeconds >= 0 && countdownElapsed >= 0 && countdownStep < 3;
+  const countdownPhase = countdownActive ? countdownElapsed / beatSeconds - countdownStep : 0;
+  const countdownDigit = countdownActive ? String(3 - countdownStep) : "";
+  const countdownScale = interpolate(countdownPhase, [0, 0.5, 1], [1.3, 1, 0.94], { extrapolateRight: "clamp" });
+  const countdownOpacity = interpolate(countdownPhase, [0, 0.55, 1], [1, 1, 0], { extrapolateRight: "clamp" });
+  const countdownStyle = {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "9%",
+    textAlign: "center",
+    fontFamily: fontFamily,
+    fontSize: 420,
+    lineHeight: 1,
+    color: "#ffffff",
+    opacity: countdownActive ? countdownOpacity : 0,
+    transform: "scale(" + countdownScale + ")",
+    textShadow: "0 0 40px " + secondaryColor + ", 0 0 90px " + secondaryColor,
+  };
+
+  return (
+    <div style={rootStyle}>
+      <div style={frameStyle} />
+      {cornerNodes}
+      <div style={barsStyle}>{barNodes}</div>
+      <div style={countdownStyle}>{countdownDigit}</div>
+    </div>
+  );
+};
+```
+
+`properties` for the same call:
+
+```json
+[
+  { "key": "bpm", "label": "Music BPM", "type": "number", "defaultValue": 128 },
+  { "key": "beatOffsetSeconds", "label": "First beat at (seconds)", "type": "number", "defaultValue": 0 },
+  { "key": "accentColor", "label": "Accent colour", "type": "color", "defaultValue": "#00E5FF" },
+  { "key": "secondaryColor", "label": "Second colour", "type": "color", "defaultValue": "#FF2BD6" },
+  { "key": "showBars", "label": "Show beat bars", "type": "boolean", "defaultValue": true },
+  { "key": "countdownAtSeconds", "label": "3-2-1 countdown starts at (seconds, -1 = off)", "type": "number", "defaultValue": -1 },
+  { "key": "fontFamily", "label": "Countdown font", "type": "font", "defaultValue": "Anton" }
+]
+```

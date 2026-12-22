@@ -56,10 +56,14 @@ export async function readSkillDirFiles(dir: string): Promise<Record<string, str
       return;
     }
     for (const entry of entries) {
+      // Skill file keys are always forward-slash paths. path.join would give
+      // `references\\file` on Windows, which never matches the
+      // `references/file` selector that agents (and SKILL.md links) use.
+      const child = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        await walk(join(relative, entry.name));
+        await walk(child);
       } else if (entry.isFile()) {
-        const name = join(relative, entry.name);
+        const name = child;
         try {
           const file = await lstat(join(dir, name));
           if (!file.isFile() || file.nlink !== 1) continue;

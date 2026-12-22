@@ -19,10 +19,13 @@ automatically; pull from it only on purpose.
    resolved from a mirror (same packages; integrity hashes unchanged).
 4. **`family-mashup` skill** (`family/skills/family-mashup/`): the recipe for a
    beat-cut family video, including an effects recipe (transitions, slow
-   motion, beat pulse) and a neon frame / beat bars / countdown overlay in
-   `references/`. Copy that folder to `~/.openchatcut/skills/`
+   motion, beat pulse) and a neon frame / beat bars / countdown overlay whose
+   code is embedded in the skill file. Copy that folder to `~/.openchatcut/skills/`
    (Windows: `%USERPROFILE%\.openchatcut\skills\`) or use the Docker override.
-5. **`docker-compose.family.yml`**: shares one host video folder read-only.
+5. **Skill files load on Windows** (`server/skills-files.ts`): support files
+   in a custom skill are keyed with forward slashes, so `references/...`
+   resolves on Windows as it does elsewhere.
+6. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 
