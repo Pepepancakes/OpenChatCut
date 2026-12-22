@@ -300,8 +300,17 @@ export function openUpstreamReleasePage(): void {
   window.open(UPSTREAM_RELEASES_URL, '_blank', 'noopener,noreferrer');
 }
 
+/**
+ * Family fork: a source checkout no longer contacts GitHub on startup to look
+ * for upstream releases. This fork is pinned on purpose, and the notice would
+ * point at a version it does not follow. The manual "Check for updates"
+ * button still works, and the desktop app keeps its own automatic updater.
+ */
+export const AUTOMATIC_WEB_UPDATE_CHECK = false;
+
 export function startAutomaticUpstreamUpdateCheck(): void {
   if (autoCheckStarted) return;
   autoCheckStarted = true;
+  if (!AUTOMATIC_WEB_UPDATE_CHECK && !hasDesktopUpdateSupport()) return;
   void requestUpstreamUpdateCheck('auto');
 }
