@@ -1,0 +1,9 @@
+[
+  { "key": "bpm", "label": "Music BPM", "type": "number", "defaultValue": 128 },
+  { "key": "beatOffsetSeconds", "label": "First beat at (seconds)", "type": "number", "defaultValue": 0 },
+  { "key": "accentColor", "label": "Accent colour", "type": "color", "defaultValue": "#00E5FF" },
+  { "key": "secondaryColor", "label": "Second colour", "type": "color", "defaultValue": "#FF2BD6" },
+  { "key": "showBars", "label": "Show beat bars", "type": "boolean", "defaultValue": true },
+  { "key": "countdownAtSeconds", "label": "3-2-1 countdown starts at (seconds, -1 = off)", "type": "number", "defaultValue": -1 },
+  { "key": "fontFamily", "label": "Countdown font", "type": "font", "defaultValue": "Anton" }
+]

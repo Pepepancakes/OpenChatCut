@@ -18,7 +18,9 @@ automatically; pull from it only on purpose.
 3. **Lockfile uses the official npm registry** for the three packages upstream
    resolved from a mirror (same packages; integrity hashes unchanged).
 4. **`family-mashup` skill** (`family/skills/family-mashup/`): the recipe for a
-   beat-cut family video. Copy that folder to `~/.openchatcut/skills/`
+   beat-cut family video, including an effects recipe (transitions, slow
+   motion, beat pulse) and a neon frame / beat bars / countdown overlay in
+   `references/`. Copy that folder to `~/.openchatcut/skills/`
    (Windows: `%USERPROFILE%\.openchatcut\skills\`) or use the Docker override.
 5. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
@@ -49,4 +51,6 @@ Or with Docker, see the header of `docker-compose.family.yml`.
   H.264 encoder; a batch that exceeds five minutes fails and must be retried
   in smaller batches.
 - Tone-mapping adds time to import; it has not been timed on a GPU machine.
-- The Docker override and the skill have not been run end to end.
+- The Docker override has not been run. The skill has been run end to end by
+  the built-in agent; its effects recipe was exercised tool by tool on one
+  clip, not as a full agent run.
