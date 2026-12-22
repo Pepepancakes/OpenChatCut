@@ -53,12 +53,77 @@ what a *family* video needs on top of them.
 5. **Variety.** Alternate outfits/days and wide/close shots. Do not reuse a
    moment. Use a gimmick shot (spinning camera, upside-down) at most once and
    for at most three beats.
-6. **Effects, sparingly.** Mute source audio under the music. Mark section
-   changes with a flash or a quick zoom if the library has them; otherwise use
-   hard cuts on the beat. No effect should cover a face.
+6. **Effects and transitions.** Mute source audio under the music, then follow
+   the *Effects recipe* below. A family mashup with only hard cuts reads as
+   unfinished; one with an effect on every cut reads as a template.
 7. **Review before showing.** Render timeline frames at every cut
    (`view_timeline_frames` with `cuts`) and check each shot against step 3.
    Replace anything that fails. Then export.
+
+## Effects recipe
+
+Everything here uses built-in library items and clip properties; nothing needs
+a cloud service. Look items up with `browse_library` (`category: transitions`
+or `fx`, with `query: builtin` to list them) if an id below is rejected.
+
+**Transitions** (`edit_item` adds, `type: transition`, `incomingItemId` = the
+shot being cut *to*):
+
+| Where | Transition | `durationInFrames` |
+| --- | --- | --- |
+| Into the first shot of each drop | `builtin:tr-flash` | 8 |
+| Between intro shots, and between breakdown shots | `builtin:tr-cross-dissolve` | 12 |
+| Roughly every fourth cut inside a drop, where the subject moves sideways | `builtin:tr-whip-pan` | 8 |
+| Once or twice in the second drop | `builtin:tr-glitch-cut` or `builtin:tr-impact-shake` | 6 |
+
+Leave the remaining cuts hard. Keep drop transitions at 8 frames or fewer so
+the cut still reads on the beat.
+
+**Slow motion.** Intro and breakdown shots play at half speed: add the clip
+with a source window half as long as its slot, then update it with
+`speed: 0.5` (speed retimes the clip's duration).
+
+**Beat pulse.** On drop shots only, add `scale` keyframes that pop on each
+beat: `1.08` (easing `easeOut`) at the beat frame, back to `1.0` nine frames
+later. Keyframe frames are item-local, so the first beat of a clip that starts
+on a beat is frame 0. One beat is `fps * 60 / bpm` frames.
+
+**Colour split.** `builtin:fx-rgb-split` (`type: effect`, `targetItemId`) on the
+shots in the one-beat run, and nowhere else.
+
+**Overlay: neon frame, beat bars, countdown.** The file
+[references/beat-frame-overlay.jsx](references/beat-frame-overlay.jsx) is a
+transparent 1080x1920 motion graphic; its editable properties are in
+[references/beat-frame-overlay.props.json](references/beat-frame-overlay.props.json).
+
+1. Create it with `create_motion_graphic_from_code` (`code` = the file,
+   `properties` = the JSON, `width: 1080`, `height: 1920`, duration = the whole
+   video). **Do this before `begin_edit_session`.** It acts on the live project,
+   and doing it mid-draft can orphan the draft; if that happens, call
+   `recover_edit_session` with `action: discard` and redo the draft.
+2. Set `bpm` from `detect_beats`, `beatOffsetSeconds` to the time of the first
+   beat, and `countdownAtSeconds` to three beats before the second drop
+   (`-1` turns the countdown off).
+3. Create a video track above the footage (`edit_track`, `action: create`,
+   `json` as a string: `"{\"trackType\":\"video\"}"`), then place the asset
+   there from frame 0 (`type: motion-graphic`).
+4. For a different canvas shape, change the width and height and check the
+   result; the layout is percentage-based but was only tested at 9:16.
+
+The countdown digits sit in the top of the frame. Use a calm shot under them
+whose subject is in the lower two thirds.
+
+**Checks.** No effect, digit, or bar may cover a face. Render frames on and
+just after each transition (`view_timeline_frames`, at most 8 frames per call).
+If the render fails with a font error, the machine could not reach Google
+Fonts for the countdown font; pick a bundled family with `search_fonts`.
+
+## Tool quirks worth knowing
+
+- A track must exist before anything is placed on it. Text or clips aimed at a
+  missing track are placed somewhere else without an error.
+- Assets imported inside a draft disappear if that draft is discarded.
+- `edit_track` takes its settings as a JSON *string* in the `json` field.
 
 ## What to tell the user
 
