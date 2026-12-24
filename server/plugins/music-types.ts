@@ -1,4 +1,4 @@
-export type MusicProvider = 'mureka' | 'minimax' | 'atlas' | 'sonilo';
+export type MusicProvider = 'mureka' | 'minimax' | 'atlas' | 'sonilo' | 'acestep';
 export type MusicMode = 'instrumental' | 'song' | 'prompt-song' | 'soundtrack' | 'track' | 't2m' | 'cover' | 'v2m';
 export type MusicAudioFormat = 'mp3' | 'wav' | 'pcm' | 'flac';
 export type MurekaStyle = 'pop' | 'rock' | 'jazz' | 'r&b' | 'edm' | 'ambient' | 'folk'
@@ -18,6 +18,7 @@ export interface MusicOptions {
   atlasModel: string;
   soniloBaseUrl: string;
   soniloApiKey: string;
+  acestepBaseUrl: string;
 }
 
 export interface MusicRequest {
@@ -33,6 +34,8 @@ export interface MusicRequest {
   sampleRate?: number;
   bitrate?: number;
   audioFormat?: MusicAudioFormat;
+  bpm?: number;
+  durationSeconds?: number;
   referenceAudioPath?: string;
   coverFeatureId?: string;
   count?: number;

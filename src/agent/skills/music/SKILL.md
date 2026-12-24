@@ -1,7 +1,7 @@
 ---
 name: music
 description: |
-  Music generation via Mureka, MiniMax, Atlas Cloud, and Sonilo. Use for instrumentals, songs, soundtracks, track/stem generation, covers, or video-conditioned scoring of the finished cut through `submit_music`.
+  Music generation via Mureka, MiniMax, Atlas Cloud, Sonilo, and ACE-Step (local). Use for instrumentals, songs, soundtracks, track/stem generation, covers, or video-conditioned scoring of the finished cut through `submit_music`.
 user-invocable: true
 ---
 
@@ -17,8 +17,9 @@ user-invocable: true
 | `minimax` | `t2m`, `cover` | [references/minimax.md](references/minimax.md) |
 | `atlas` | `t2m` | [references/atlas.md](references/atlas.md) |
 | `sonilo` | `v2m` | [references/sonilo.md](references/sonilo.md) |
+| `acestep` | `t2m` | [references/acestep.md](references/acestep.md) |
 
-Select the named/configured vendor. Default to Mureka instrumental for ordinary BGM. Use Mureka song/prompt-song when its vocal or reference controls are wanted; use Mureka soundtrack for an image/video-driven score and track mode for generating a stem/track from a song/audio source. Use MiniMax for its text-to-music and cover models. Use Atlas Cloud for schema-backed text-to-music through its asynchronous audio API. Use Sonilo v2m when the music should be composed from the finished cut itself (a project video asset) rather than a text description.
+Select the named/configured vendor. Default to Mureka instrumental for ordinary BGM. Use Mureka song/prompt-song when its vocal or reference controls are wanted; use Mureka soundtrack for an image/video-driven score and track mode for generating a stem/track from a song/audio source. Use MiniMax for its text-to-music and cover models. Use Atlas Cloud for schema-backed text-to-music through its asynchronous audio API. Use Sonilo v2m when the music should be composed from the finished cut itself (a project video asset) rather than a text description. Use ACE-Step for free text-to-music on the user's own computer, or when a requested tempo or length matters.
 
 ## Shared workflow
 
@@ -58,6 +59,9 @@ submit_music({ provider: "minimax", mode: "cover", prompt: "Warm acoustic coffee
 
 // Atlas Cloud text-to-music
 submit_music({ provider: "atlas", mode: "t2m", prompt: "Cinematic ambient score with restrained piano", isInstrumental: true });
+
+// ACE-Step on the user's own computer, with tempo and length
+submit_music({ provider: "acestep", mode: "t2m", prompt: "Energetic techno, punchy kick, breakdown then a big drop", isInstrumental: true, bpm: 128, durationSeconds: 75 });
 
 // Sonilo video-to-music from the rendered cut (prompt optional)
 submit_music({ provider: "sonilo", mode: "v2m", sourceAssetId: "renderedCutAssetId" });

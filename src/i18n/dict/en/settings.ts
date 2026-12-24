@@ -427,6 +427,7 @@ export default {
   '默认 https://ark.cn-beijing.volces.com/api/v3': 'Default https://ark.cn-beijing.volces.com/api/v3',
   '默认 https://api-singapore.klingai.com': 'Default https://api-singapore.klingai.com',
   '默认 https://api.mureka.ai': 'Default https://api.mureka.ai',
+  '在本机运行的免费开源音乐模型：无需 API Key，数据不出本机。先启动 ACE-Step API 服务，再填写它的地址。': 'A free, open-source music model that runs on this computer. No API key, and nothing is sent anywhere. Start the ACE-Step API server first, then enter its address.',
   '默认 https://api.sonilo.com': 'Default https://api.sonilo.com',
   '默认 https://api.minimaxi.com': 'Default https://api.minimaxi.com',
   '默认 https://api.atlascloud.ai/api/v1': 'Default https://api.atlascloud.ai/api/v1',

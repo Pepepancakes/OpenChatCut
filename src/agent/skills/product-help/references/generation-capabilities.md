@@ -66,6 +66,7 @@ with word/speaker detail preserved when the provider supplies it.
 | Provider | Notes |
 | --- | --- |
 | `mureka` | Instrumental, lyrics-song, prompt-song, soundtrack from image/video, track/stem; count 1–3 and all official controls |
+| `acestep` | Free local text-to-music with optional lyrics, bpm, and length; count 1 |
 | `minimax` | t2m plus cover via project audio or `coverFeatureId`; official audio settings |
 | `atlas` | Async t2m through Atlas Cloud; prompt/lyrics, instrumental mode, and schema-backed audio settings |
 

@@ -271,4 +271,5 @@ export const ROUTE_NEEDS: Record<string, readonly (readonly string[])[]> = {
   mureka: [['MUREKA_API_KEY']],
   atlas: [['ATLASCLOUD_API_KEY']],
   sonilo: [['SONILO_API_KEY']],
+  acestep: [['ACESTEP_BASE_URL']],
 };

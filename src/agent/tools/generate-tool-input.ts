@@ -196,9 +196,18 @@ const soniloMusic = (args: GenerateArgs): SubmitMusicArgs => ({
   sourceAssetId: str(args.sourceAssetId),
 });
 
-const MUSIC_STRATEGIES = { mureka: murekaMusic, minimax: minimaxMusic, atlas: atlasMusic, sonilo: soniloMusic } as const;
+// ACE-Step runs on the user's own computer; tempo and length are explicit controls.
+const aceStepMusic = (args: GenerateArgs): SubmitMusicArgs => ({
+  ...musicBase(args, 'acestep', 't2m'),
+  isInstrumental: bool(args.isInstrumental),
+  bpm: num(args.bpm),
+  durationSeconds: num(args.durationSeconds),
+});
+
+const MUSIC_STRATEGIES = { mureka: murekaMusic, minimax: minimaxMusic, atlas: atlasMusic, sonilo: soniloMusic, acestep: aceStepMusic } as const;
 export function buildSubmitMusicArgs(args: GenerateArgs): SubmitMusicArgs {
-  const provider = args.provider === 'minimax' || args.provider === 'atlas' || args.provider === 'sonilo' ? args.provider : 'mureka';
+  const provider = args.provider === 'minimax' || args.provider === 'atlas' || args.provider === 'sonilo'
+    || args.provider === 'acestep' ? args.provider : 'mureka';
   return MUSIC_STRATEGIES[provider](args);
 }
 
