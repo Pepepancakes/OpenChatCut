@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { AceStepProcess } from './acestep-process.ts';
 import {
   aceStepBaseUrl,
   aceStepRequestBody,
@@ -43,7 +44,8 @@ for (const address of ['http://192.168.1.5:8001', 'https://api.acemusic.ai', 'ht
 const local = 'http://127.0.0.1:8001';
 const outcome = (status: number, result: string) =>
   parseAceStepOutcome(local, { data: [{ task_id: 't', status, result }] }, 't');
-assert.deepEqual(outcome(0, '[]'), { state: 'running' });
+assert.deepEqual(outcome(0, '[{"file":""}]'), { state: 'running' });
+assert.deepEqual(outcome(0, '[]'), { state: 'unknown' }, 'a restarted server no longer knows the task');
 assert.deepEqual(outcome(2, JSON.stringify([{ error: 'out of memory' }])), { state: 'failed', error: 'out of memory' });
 assert.equal(outcome(2, 'plain text').state, 'failed');
 assert.equal(outcome(1, '[{"file":""}]').state, 'failed');
@@ -61,31 +63,36 @@ const server = createServer((req, res) => {
       res.end('audio-bytes');
       return;
     }
+    if (req.url === '/health') {
+      res.end('ok');
+      return;
+    }
     seen.push(JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>);
     polls += req.url === '/query_result' ? 1 : 0;
     const data = req.url === '/release_task'
       ? { task_id: 'task-1', status: 'queued' }
-      : [{ task_id: 'task-1', status: polls > 1 ? 1 : 0, result: polls > 1 ? '[{"file":"/v1/audio?path=%2Ftmp%2Fa.mp3"}]' : '[]' }];
+      : [{ task_id: 'task-1', status: polls > 1 ? 1 : 0, result: polls > 1 ? '[{"file":"/v1/audio?path=%2Ftmp%2Fa.mp3"}]' : '[{"file":""}]' }];
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ data, code: 200, error: null }));
   });
 });
 await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
 const options = { acestepBaseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}` } as MusicOptions;
+const noLauncher = new AceStepProcess({ launcher: () => null });
 const accepted: string[] = [];
-const [url] = await generateAceStepMusic(options, track, async (id) => { accepted.push(id); });
+const [url] = await generateAceStepMusic(options, track, async (id) => { accepted.push(id); }, undefined, noLauncher);
 assert.deepEqual(accepted, ['task-1']);
 assert.equal(seen[0]?.bpm, 128);
-assert.equal(await (await fetchAceStepResult(options, url!)).text(), 'audio-bytes');
+assert.equal(await (await fetchAceStepResult(options, url!, noLauncher)).text(), 'audio-bytes');
 
 const before = seen.length;
-await generateAceStepMusic(options, track, async () => assert.fail('a resumed job must not resubmit'), 'task-1');
+await generateAceStepMusic(options, track, async () => assert.fail('a resumed job must not resubmit'), 'task-1', noLauncher);
 assert.deepEqual(seen[before], { task_id_list: ['task-1'] });
 
 server.closeAllConnections();
 await new Promise((resolve) => { server.close(resolve); });
 await assert.rejects(
-  generateAceStepMusic(options, track, async () => undefined),
-  /not reachable .* Start its API server/,
+  generateAceStepMusic(options, track, async () => undefined, undefined, noLauncher),
+  /set up but not running .* Start it/,
 );
 console.log('✓ ACE-Step local music provider');
