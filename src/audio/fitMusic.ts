@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import { analyzeAssetBeats, type BeatAnalysis } from './beats';
 import { fitItemToDuration } from '../editor/clipFit';
 import type { TimelineItem, TimelineState } from '../editor/types';
@@ -14,7 +15,7 @@ interface MusicWindow {
  */
 export function musicWindows(length: number, target: number, beats: number[], fps: number): MusicWindow[] {
   if (!Number.isSafeInteger(length) || !Number.isSafeInteger(target) || Math.min(length, target) < 1)
-    throw new Error('音乐或画面时长无效');
+    throw new Error(t('音乐或画面时长无效'));
   const windows: MusicWindow[] = [];
   const margin = Math.max(1, Math.round(Math.min(fps / 3, length / 8)));
   const grid = beats.filter(b => Number.isInteger(b) && b >= margin && b <= length - margin);
@@ -23,7 +24,7 @@ export function musicWindows(length: number, target: number, beats: number[], fp
   const rhythmic = loopStart > 0 && loopEnd - loopStart >= Math.max(fps / 2, length / 4);
   let remaining = target;
   function add(source: number, frames: number) {
-    if (windows.length >= 512) throw new Error('循环次数过多，请换用更长的音乐');
+    if (windows.length >= 512) throw new Error(t('循环次数过多，请换用更长的音乐'));
     windows.push({ source, frames });
     remaining -= frames;
   }
@@ -53,20 +54,20 @@ export function musicWindows(length: number, target: number, beats: number[], fp
 }
 
 export function musicTarget(state: TimelineState, item: TimelineItem) {
-  if (item.kind !== 'audio' || !item.src) throw new Error('请选择有音源的音乐片段');
-  if (state.tracks?.[item.track]?.locked) throw new Error('请先解锁配乐轨道');
-  if ((item.playbackRate ?? 1) !== 1) throw new Error('请先恢复音乐原速');
+  if (item.kind !== 'audio' || !item.src) throw new Error(t('请选择有音源的音乐片段'));
+  if (state.tracks?.[item.track]?.locked) throw new Error(t('请先解锁配乐轨道'));
+  if ((item.playbackRate ?? 1) !== 1) throw new Error(t('请先恢复音乐原速'));
   if (item.multicamGroupId || state.linkGroups?.some(g => g.itemIds.includes(item.id))
     || state.transitions?.some(t => t.incomingItemId === item.id || t.outgoingItemId === item.id))
-    throw new Error('请先解除音乐片段的编组或转场');
-  if (item.keyframes?.volume?.length || item.transcript) throw new Error('请使用不含音量关键帧或文稿的音乐片段');
+    throw new Error(t('请先解除音乐片段的编组或转场'));
+  if (item.keyframes?.volume?.length || item.transcript) throw new Error(t('请使用不含音量关键帧或文稿的音乐片段'));
   const end = state.items.reduce((max, v) =>
     v.kind !== 'audio' && v.kind !== 'text' && !state.tracks?.[v.track]?.hidden
       ? Math.max(max, v.startFrame + v.durationInFrames) : max, 0);
-  if (end <= item.startFrame) throw new Error('音乐开始后没有可见画面');
+  if (end <= item.startFrame) throw new Error(t('音乐开始后没有可见画面'));
   if (state.items.some(v => v.id !== item.id && v.track === item.track
     && v.startFrame < end && v.startFrame + v.durationInFrames > item.startFrame))
-    throw new Error('配乐将与同轨其他片段重叠，请先移至空轨道');
+    throw new Error(t('配乐将与同轨其他片段重叠，请先移至空轨道'));
   return end - item.startFrame;
 }
 

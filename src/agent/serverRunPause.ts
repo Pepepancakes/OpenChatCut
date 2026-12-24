@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import type { DisplayMessage } from './agent-session';
 import type { ServerRunState } from './serverRunState';
 import { patchStoredServerRun, type StoredServerRun } from './serverRunSessionStorage';
@@ -12,7 +13,7 @@ export function pauseBrowserServerRun(projectId: string, state: ServerRunState, 
   state.eventSession.close();
   state.toolExecutor.stop();
   if (!patchStoredServerRun(projectId, { paused: true })) {
-    state.appendMessage({ role: 'error', text: '暂停状态保存失败，恢复凭据已保留。请刷新后重试。' });
+    state.appendMessage({ role: 'error', text: t('暂停状态保存失败，恢复凭据已保留。请刷新后重试。') });
     state.refs.running.current = true;
     state.setRunning(false);
     return;
@@ -23,7 +24,7 @@ export function pauseBrowserServerRun(projectId: string, state: ServerRunState, 
   state.setLiveTool(null);
   state.updateMessages((messages) => {
     const card: DisplayMessage = { role: 'error', paused: true,
-      text: `${PAUSED_RUN_NOTICE}${error ? `\n${error}` : ''}` };
+      text: `${t(PAUSED_RUN_NOTICE)}${error ? `\n${error}` : ''}` };
     const index = messages.findLastIndex((message) => message.paused === true);
     return index < 0 ? [...messages, card]
       : messages.map((message, position) => position === index ? card : message);

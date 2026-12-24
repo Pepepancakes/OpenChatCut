@@ -19,7 +19,7 @@ automatically; pull from it only on purpose.
    resolved from a mirror (same packages; integrity hashes unchanged).
 4. **`family-mashup` skill** (`family/skills/family-mashup/`): the recipe for a
    beat-cut family video, including an effects recipe (transitions, slow
-   motion, beat pulse) and a neon frame / beat bars / countdown overlay whose
+   motion, beat pulse) and a neon frame / music bars / countdown overlay whose
    code is embedded in the skill file. It also mixes in photos, with slow
    pans and zooms framed around faces. Copy that folder to `~/.openchatcut/skills/`
    (Windows: `%USERPROFILE%\.openchatcut\skills\`) or use the Docker override.
@@ -41,7 +41,12 @@ automatically; pull from it only on purpose.
 9. **Transitions keep each clip's zoom and position** (`src/gl/stagedMedia.ts`):
    upstream drew both clips unzoomed for the length of a transition, so a
    zoomed photo or a rotated clip jumped to its original size and back.
-10. **`docker-compose.family.yml`**: shares one host video folder read-only.
+10. **Overlay bars follow the music** (`src/audio/musicLevels.ts`): a new agent
+   tool, `sync_graphic_to_music`, measures how loud 24 bands of the song are
+   through the video and stores the result on the overlay. It runs on this
+   computer and sends nothing anywhere. Run it again after moving, trimming or
+   changing the volume of the music.
+11. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 

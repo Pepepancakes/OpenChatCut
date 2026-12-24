@@ -27,7 +27,7 @@ function ExportMainHeader({ model }: { model: ExportDialogModel }) {
   const activeTab = EXPORT_TABS.find((entry) => entry.key === model.tab) ?? EXPORT_TABS[0];
   return (
     <div className="cc-export-main-header">
-      <div><h3>{t(activeTab.label)}</h3><p>{activeTab.summary}</p></div>
+      <div><h3>{t(activeTab.label)}</h3><p>{t(activeTab.summary)}</p></div>
       <RenderBadge tab={model.tab} renderEngine={model.workflow.renderEngine}
         engine={model.workflow.engineInfo} reason={model.workflow.engineReason} />
     </div>
@@ -79,11 +79,11 @@ function StructuredExportFailure({ model }: { model: ExportDialogModel }) {
     cancelled: null,
     unknown: null,
   }[issue];
-  if (!failure) return <div role="alert" className="cc-export-error">{advice && <strong>{advice}</strong>}<p>{message}</p></div>;
+  if (!failure) return <div role="alert" className="cc-export-error">{advice && <strong>{advice}</strong>}<p>{t(message)}</p></div>;
   return (
     <div className="cc-export-error" role="alert">
       {advice && <p>{advice}</p>}
-      <strong>{failure.message}</strong>
+      <strong>{t(failure.message)}</strong>
       <div>{failure.stage} · {failure.code} · {failure.retryable ? 'retryable' : 'not retryable'}</div>
       <div>cleanup: {failure.cleanupStatus}</div>
       {failure.targetPath && <div>{failure.targetPath}</div>}

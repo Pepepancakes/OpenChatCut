@@ -177,7 +177,8 @@ export function validateMusicRequest(input: MusicRequest): ValidMusicRequest {
     lyricsOptimizer: provider === 'minimax' && input.lyricsOptimizer === true,
     sampleRate: input.sampleRate ?? 44_100,
     bitrate: input.bitrate ?? 256_000,
-    audioFormat: input.audioFormat ?? 'mp3',
+    // ACE-Step needs ffmpeg on its own PATH to write MP3; WAV always works.
+    audioFormat: input.audioFormat ?? (provider === 'acestep' ? 'wav' : 'mp3'),
     count: input.count ?? 1,
     stream: input.stream === true,
     coverMode: mode === 'cover',

@@ -5,6 +5,7 @@
 // Option{id,label,recommended,summary,totalImpact,operations[]} →
 // Operation{tool,args,action,target,impact,risk,rationale}); we additionally
 // carry the store actions per operation so approve can replay them atomically.
+import { t } from '../i18n/locale';
 import type { AnyAction } from '../editor/store';
 import type { ProjectDoc, TimelineState } from '../editor/types';
 import { migrateProjectDoc } from '../persist/projectStore';
@@ -88,7 +89,7 @@ function targetOf(args: Record<string, unknown>, actions: AnyAction[]): string {
     if (a.type === 'tl.create') return a.timeline.name;
     if (a.type === 'tl.duplicate' || a.type === 'tl.rename') return a.name;
   }
-  return '时间线';
+  return t('时间线');
 }
 
 function impactOf(actions: AnyAction[]): string {
@@ -102,12 +103,12 @@ function impactOf(actions: AnyAction[]): string {
     else mod++;
   }
   const parts: string[] = [];
-  if (addSeq) parts.push(`+${addSeq} 序列`);
-  if (delSeq) parts.push(`−${delSeq} 序列`);
-  if (add) parts.push(`+${add} 片段`);
-  if (del) parts.push(`−${del} 片段`);
-  if (mod) parts.push(`${mod} 处改动`);
-  return parts.join(' · ') || '无变化';
+  if (addSeq) parts.push(t('+{addSeq} 序列', { addSeq }));
+  if (delSeq) parts.push(t('−{delSeq} 序列', { delSeq }));
+  if (add) parts.push(t('+{add} 片段', { add }));
+  if (del) parts.push(t('−{del} 片段', { del }));
+  if (mod) parts.push(t('{mod} 处改动', { mod }));
+  return parts.join(' · ') || t('无变化');
 }
 
 export function buildOperation(tool: string, args: Record<string, unknown>, actions: AnyAction[]): Operation {
@@ -115,7 +116,7 @@ export function buildOperation(tool: string, args: Record<string, unknown>, acti
     tool,
     args,
     actions,
-    action: VERB[tool] ?? tool,
+    action: VERB[tool] ? t(VERB[tool]) : tool,
     target: targetOf(args, actions),
     impact: impactOf(actions),
     rationale: typeof args.rationale === 'string' ? args.rationale : undefined,
@@ -165,13 +166,13 @@ export function buildProposal(
 ): BuiltProposal {
   const compacted = compactOperations(operations);
   const totalImpact = impactOf(compacted.flatMap((o) => o.actions));
-  const summary = assistantText.trim() || `${compacted.length} 项编辑`;
+  const summary = assistantText.trim() || t('{count} 项编辑', { count: compacted.length });
   return {
     id: crypto.randomUUID(),
-    title: 'Agent 编辑提案',
+    title: t('Agent 编辑提案'),
     summary,
     totalImpact,
-    options: [{ id: 'opt-1', label: '应用全部', recommended: true, summary, totalImpact, operations: compacted }],
+    options: [{ id: 'opt-1', label: t('应用全部'), recommended: true, summary, totalImpact, operations: compacted }],
     baseDoc,
     resultState,
     ...(agentRunId ? { agentRunId } : {}),

@@ -17,7 +17,7 @@ const track = validateMusicRequest({ provider: 'acestep', prompt: 'techno', bpm:
 assert.equal(track.mode, 't2m');
 assert.equal(track.isInstrumental, true, 'no lyrics means instrumental');
 assert.deepEqual(aceStepRequestBody(track), {
-  prompt: 'techno', lyrics: '[Instrumental]', audio_format: 'mp3', batch_size: 1, bpm: 128, audio_duration: 75,
+  prompt: 'techno', lyrics: '[Instrumental]', audio_format: 'wav', batch_size: 1, bpm: 128, audio_duration: 75,
 });
 const song = validateMusicRequest({ provider: 'acestep', prompt: 'pop', lyrics: '[Verse]\nhello', count: 1 });
 assert.equal(aceStepRequestBody(song).lyrics, '[Verse]\nhello');

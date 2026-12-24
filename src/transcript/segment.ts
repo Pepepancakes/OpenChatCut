@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import type { TranscriptWord } from './types';
 
 // A word plus its global index in the flat transcript (so a click in any view
@@ -13,9 +14,9 @@ export interface WordGroup {
 
 // 'A' → 'Speaker 1', 'B' → 'Speaker 2', … (AssemblyAI diarization codes).
 export function speakerLabel(code: string | null | undefined): string {
-  if (!code) return '说话人';
+  if (!code) return t('说话人');
   const n = code.charCodeAt(0) - 65;
-  return Number.isFinite(n) && n >= 0 ? `说话人 ${n + 1}` : `说话人 ${code}`;
+  return Number.isFinite(n) && n >= 0 ? t('说话人 {n}', { n: n + 1 }) : t('说话人 {code}', { code });
 }
 
 /** Whether a string is mostly CJK (no space between word chips). */

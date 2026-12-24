@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import { downloadBlob } from './exportFiles';
 import {
   createExportFailure,
@@ -343,7 +344,7 @@ export async function writeUrlToDestination(
       code: 'export_source_read_failed',
       retryable: response.status >= 500,
       targetPath,
-      message: `读取导出文件失败（HTTP ${response.status}）`,
+      message: t('读取导出文件失败（HTTP {status}）', { status: response.status }),
     }));
   }
   try {

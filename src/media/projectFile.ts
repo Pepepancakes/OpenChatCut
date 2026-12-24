@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import type { MediaAsset } from '../editor/types';
 
 export type ProjectDocumentKind = 'text' | 'docx' | 'pdf';
@@ -100,7 +101,7 @@ async function collectProjectDocumentBlocks<T>(
   const blocks: string[] = [];
   const errors: string[] = [];
   if (items.length > PROJECT_DOCUMENT_MAX_COUNT) {
-    errors.push(`一次最多读取 ${PROJECT_DOCUMENT_MAX_COUNT} 个文档`);
+    errors.push(t('一次最多读取 {max} 个文档', { max: PROJECT_DOCUMENT_MAX_COUNT }));
   }
   let promptChars = 0;
   for (const item of items.slice(0, PROJECT_DOCUMENT_MAX_COUNT)) {
@@ -128,7 +129,7 @@ export async function readProjectAssetDocument(
   asset: Pick<MediaAsset, 'name' | 'sourceFilename' | 'src'>,
 ): Promise<string> {
   const response = await fetch(asset.src);
-  if (!response.ok) throw new Error(`读取文档失败 (${response.status})`);
+  if (!response.ok) throw new Error(t('读取文档失败 ({status})', { status: response.status }));
   const blob = await response.blob();
   const name = asset.sourceFilename ?? asset.name;
   const file = new File([blob], name, { type: blob.type });
