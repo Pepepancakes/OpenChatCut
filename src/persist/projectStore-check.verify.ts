@@ -5,7 +5,7 @@ import { projectReduce } from '../editor/reduce';
 import { makeDraft } from '../editor/store';
 import { activeEditorState, type MediaAsset, type Timeline } from '../editor/types';
 import { CURRENT_PROJECT_VERSION } from '../../shared/project-version';
-import { docFromTimeline, migrateProjectDoc } from './projectStore';
+import { docFromTimeline, migrateProjectDoc, randomProjectName } from './projectStore';
 
 const assetA: MediaAsset = {
   id: 'asset_a', name: 'a.mp4', kind: 'video', src: '/a.mp4', durationInFrames: 90,
@@ -42,6 +42,8 @@ const wrapped = docFromTimeline({
 // v4+ adds a content-addressed sourceRevision to wrapped assets — compare the
 // stable fields, not the whole object.
 assert.strictEqual(wrapped.assets.length, 1);
+assert.strictEqual(wrapped.timelines[0].name, 'Sequence 1', 'the first timeline gets an English name');
+for (let i = 0; i < 50; i += 1) assert.match(randomProjectName(), /^[A-Z][A-Za-z]*(?: [A-Z][a-z]*)+$/, 'new projects get English names');
 assert.strictEqual(wrapped.assets[0].id, assetA.id);
 assert.strictEqual(wrapped.assets[0].src, assetA.src);
 assert.ok(typeof wrapped.assets[0].sourceRevision === 'string', 'content-addressed sourceRevision is stamped');

@@ -120,7 +120,7 @@ async function persistSelectedProposal(
   persistence: ProposalPersistence,
 ): Promise<boolean> {
   const committed = await commitProposalDocument({
-    projectId, before: currentDoc, result, versionLabel: 'Agent 修改前',
+    projectId, before: currentDoc, result, versionLabel: 'Before agent edit',
   }, {
     saveVersion: persistence.saveVersion,
     saveDoc: persistence.saveDoc,
