@@ -32,6 +32,8 @@ import type { FaceDetector, ImageSegmenter } from '@mediapipe/tasks-vision';
 export interface MediaPipeRuntime {
   personConfidence?: (canvas: HTMLCanvasElement) => { width: number; height: number; data: Float32Array };
   segment: (canvas: HTMLCanvasElement) => { face: GeomRect | null; occ: Uint8Array };
+  /** Every face in the picture, with the detector's confidence (0..1). */
+  faces?: (canvas: HTMLCanvasElement) => (GeomRect & { score: number })[];
   delegate: 'CPU' | 'GPU';
   close: () => void;
 }
@@ -109,6 +111,13 @@ async function loadRuntime(signal: AbortSignal): Promise<MediaPipeRuntime | null
           }
         },
         segment: (canvas) => inferFrame(activeSegmenter, activeDetector, canvas),
+        faces: (canvas) => activeDetector.detect(canvas).detections.flatMap(({ boundingBox: box, categories }) => (box ? [{
+          x: box.originX / canvas.width,
+          y: box.originY / canvas.height,
+          w: box.width / canvas.width,
+          h: box.height / canvas.height,
+          score: categories[0]?.score ?? 0,
+        }] : [])),
         close: () => {
           closeTask(activeDetector);
           closeTask(activeSegmenter);
