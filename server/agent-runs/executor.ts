@@ -1,3 +1,4 @@
+import { localized } from '../ui-locale';
 import type { ModelMessage } from 'ai';
 import { executeServerApiTurn as executeServerTurn } from './api-turn';
 import {
@@ -53,7 +54,10 @@ export {
   serverRunTextMetadata,
 } from './executor-events';
 
-const RALPH_AWAIT_USER_MESSAGE = 'Ralph 循环已挂起：等待用户在卡片中作答，提交答案后会自动继续。';
+const ralphAwaitUserMessage = (): string => localized({
+  zh: 'Ralph 循环已挂起：等待用户在卡片中作答，提交答案后会自动继续。',
+  en: 'Ralph loop paused: answer the question on the card and it continues automatically.',
+});
 
 function syncRalph(run: ServerRun, ralph: RalphLoopState | undefined, event: RalphLoopEvent): void {
   if (!ralph?.enabled) return;
@@ -122,7 +126,7 @@ async function executeRunTurns(
         // The process stopped after checkpointing the pause but before it became
         // durable. Keep waiting instead of treating the pending card as answered.
         syncRalph(run, plan.activation.ralph, 'paused');
-        throw new Error(RALPH_AWAIT_USER_MESSAGE);
+        throw new Error(ralphAwaitUserMessage());
       }
     } else if (plan.activation.ralph.status === 'stopped') {
       syncRalph(run, plan.activation.ralph, 'stopped');
@@ -257,7 +261,7 @@ async function executeRunTurns(
         syncRalph(run, plan.activation.ralph, 'paused');
         pushRunEvent(run, 'text-delta', { text: outcome.followupText });
         pushRunEvent(run, 'text-end', serverRunTextMetadata(outcome.followupText));
-        throw new Error(RALPH_AWAIT_USER_MESSAGE);
+        throw new Error(ralphAwaitUserMessage());
       }
       checkpointApiRound(requestIndex + 1, outcome.messages, { status: 'awaiting-user', text: outcome.followupText });
       if (plan.activation.acceptance.phase === 'checking') {
