@@ -5,7 +5,7 @@ const GLOBAL_READ_TOOL_NAMES: Record<string, true> = {
 
 const READ_ONLY_TOOL_NAMES = new Set([
   'read_timeline', 'list_templates', 'search_templates', 'list_audio',
-  'read_script', 'view_timeline_frames', 'view_asset_frames', 'browse_library',
+  'read_script', 'view_timeline_frames', 'view_asset_frames', 'scan_footage', 'browse_library',
   'read_captions', 'read_project', 'read_transcript', 'find_transcript',
   'search_media', 'search_stock_media', 'search_fonts', 'analyze_music', 'inspect_music', 'music_edit_plan', 'music_image_plan',
   'read_agent_artifact', 'browse_local_media', 'read_local_text_file',
@@ -16,7 +16,7 @@ const DRAFT_EDIT_TOOL_NAMES = new Set([
   'duplicate_item', 'remove_item', 'split_item', 'add_audio', 'clear_timeline',
   'set_aspect_ratio', 'manage_timelines', 'edit_track', 'apply_script',
   'edit_item', 'manage_effects', 'edit_captions', 'update_watermark',
-  'manage_markers', 'apply_caption_avoidance', 'place_graphics_in_safe_zone', 'auto_reframe',
+  'manage_markers', 'manage_media_pool', 'apply_caption_avoidance', 'place_graphics_in_safe_zone', 'auto_reframe',
   'manage_design_style', 'sync_graphic_to_music',
   'import_timeline',
   'export_jianying_draft',

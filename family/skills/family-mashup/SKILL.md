@@ -28,7 +28,11 @@ what a *family* video needs on top of them.
 
 ## Workflow
 
-1. **Import and look.** Import the folder. For every clip, inspect source frames
+1. **Import and look.** If the project has a timeline named `Shortlist - approved`,
+   the user has already chosen: use those moments, read as described at the end of
+   the `family-best-moments` skill, and look only at them. For a folder of more than
+   about 15 files with no shortlist, offer to make one with that skill first.
+   Otherwise import the folder. For every clip, inspect source frames
    (`view_asset_frames`) across its whole length before choosing anything.
    Note per clip: orientation, who is in it, and the two or three best moments.
    Look at every photo too, and note its pixel size, how many people are in it,

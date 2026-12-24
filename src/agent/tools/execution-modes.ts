@@ -24,6 +24,7 @@ export const PARALLEL_TOOL_NAMES: ReadonlySet<string> = new Set([
   // media analysis
   'probe_media',
   'search_media',
+  'scan_footage',
   // transcript / captions / script reads
   'read_transcript',
   'find_transcript',

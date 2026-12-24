@@ -27,7 +27,11 @@ slow and warm?"
 
 ## Workflow
 
-1. **Import and look.** Import the folder. Inspect every video across its whole
+1. **Import and look.** If the project has a timeline named `Shortlist - approved`,
+   the user has already chosen: use those moments, read as described at the end of
+   the `family-best-moments` skill, and look only at them. For a folder of more than
+   about 15 files with no shortlist, offer to make one with that skill first.
+   Otherwise import the folder. Inspect every video across its whole
    length (`view_asset_frames`) and look at every photo. Note who is in it, where
    each face is, the pixel size, and any moment with sound worth hearing. If a
    photo fails to import it is probably HEIC; name those and carry on.
