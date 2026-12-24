@@ -12,6 +12,7 @@ import {
   type RegisterGenerationProviderTask,
 } from './generation-jobs.ts';
 import { saveAudioResponse } from './music-media.ts';
+import { aceStepProcess } from './acestep-process.ts';
 import { fetchAceStepResult, generateAceStepMusic } from './music-acestep.ts';
 import { generateAtlasMusic } from './music-atlas.ts';
 import { generateMureka, pickMurekaAudioUrl } from './music-mureka.ts';
@@ -152,6 +153,7 @@ export function musicGenerationPlugin(options: MusicOptions): Plugin {
   return {
     name: 'openchatcut-music-generation',
     configureServer(server) {
+      server.httpServer?.once('close', () => aceStepProcess.stop());
       server.middlewares.use('/generate/music', async (req, res) => {
         if (req.method !== 'POST') { sendJson(res, 405, { error: 'method not allowed — use POST' }); return; }
         try {
