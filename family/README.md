@@ -46,7 +46,11 @@ automatically; pull from it only on purpose.
    through the video and stores the result on the overlay. It runs on this
    computer and sends nothing anywhere. Run it again after moving, trimming or
    changing the volume of the music.
-11. **`docker-compose.family.yml`**: shares one host video folder read-only.
+11. **`family-montage` skill** (`family/skills/family-montage/`): the calm
+   counterpart to the mashup, for holiday, trip and year-in-review videos: long
+   shots, dissolves, gentle photo moves, chapter titles, and real sounds let
+   through the music. Install it the same way as `family-mashup`.
+12. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 

@@ -2,7 +2,7 @@
 name: family-mashup
 description: |
   Build a short music-driven mashup from a folder of family phone videos and photos (kids dancing, playing, events).
-  Use when the user asks for a family mashup, a dance mix, a highlight video of a child, to add photos to a mix, or "make a video from this folder".
+  Use when the user asks for a family mashup, a dance mix, a highlight video of a child, to add photos to a mix, or "make a video from this folder". For something calm, such as a holiday or year-in-review montage, use family-montage instead.
 ---
 
 # Family Mashup
@@ -167,8 +167,10 @@ Leave the remaining cuts hard. Keep drop transitions at 8 frames or fewer so
 the cut still reads on the beat.
 
 **Slow motion.** Intro and breakdown shots play at half speed: add the clip
-with a source window half as long as its slot, then update it with
-`speed: 0.5` (speed retimes the clip's duration).
+with a source window half as long as its slot, rounded down, then update it with
+`speed: 0.5` (speed retimes the clip's duration). If the result would overlap
+the next clip, the speed change is dropped even though the tool answers `ok`, so
+check the timeline afterwards.
 
 **Beat pulse.** On drop shots only, add `scale` keyframes that pop on each
 beat: `1.08` (easing `easeOut`) at the beat frame, back to `1.0` nine frames
