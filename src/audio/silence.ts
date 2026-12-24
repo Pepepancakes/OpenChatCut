@@ -6,6 +6,7 @@
 // ceiling, then applies minimum duration and boundary padding. Music, applause,
 // room tone, and low speech remain protected whenever VAD is missing or unsure.
 
+import { t } from '../i18n/locale';
 import { sourceRevisionOf } from '../editor/mediaSourceRevision';
 import {
   obtainVadEvidence,
@@ -136,7 +137,7 @@ export async function analyzeClipSilence(
   const { installSileroVad } = await import('./silero-vad');
   installSileroVad();
   const res = await fetch(src, { signal: context.signal });
-  if (!res.ok) throw new Error(`加载音频失败: ${src} (HTTP ${res.status})`);
+  if (!res.ok) throw new Error(t('加载音频失败: {src} (HTTP {status})', { src, status: res.status }));
   const arrayBuffer = await res.arrayBuffer();
   const audioContext = new OfflineAudioContext(1, 1, 44100);
   const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);

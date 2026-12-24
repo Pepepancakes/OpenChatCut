@@ -5,6 +5,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CREATIVE_SKILL_METADATA } from '../agent/skills/skills-catalog';
+import { SOUND_EFFECTS } from '../audio/soundLibrary';
+import { speakerLabel } from '../transcript/segment';
 import { ensureLocaleDict, setLocale, t } from './locale';
 
 setLocale('en');
@@ -78,6 +80,15 @@ for (const file of files) {
 for (const { summary } of CREATIVE_SKILL_METADATA) {
   if (CJK.test(t(summary))) missing.set(summary, 'agent/skills/skills-catalog.ts');
 }
+const proposal = readFileSync(join(root, 'agent/proposal.ts'), 'utf8');
+const verbs = proposal.slice(proposal.indexOf('const VERB'), proposal.indexOf('};', proposal.indexOf('const VERB')));
+for (const [, key] of verbs.matchAll(/: '([^']*)'/g)) {
+  if (CJK.test(t(key!))) missing.set(key!, 'agent/proposal.ts');
+}
+for (const { desc } of SOUND_EFFECTS) {
+  if (CJK.test(t(desc))) missing.set(desc, 'audio/soundLibrary.ts');
+}
+assert.equal(speakerLabel('A'), 'Speaker 1');
 const effects = readFileSync(join(root, 'gl/fx/shaderEffects.ts'), 'utf8');
 for (const [, key] of effects.matchAll(/\b(?:name|desc|label): '([^']*)'/g)) {
   if (CJK.test(t(key!))) missing.set(key!, 'gl/fx/shaderEffects.ts');

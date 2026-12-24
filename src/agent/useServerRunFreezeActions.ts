@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import { useCallback } from 'react';
 import type { ServerRunState } from './serverRunState';
 import {
@@ -25,10 +26,10 @@ export async function endFrozenServerRun(projectId: string, state: ServerRunStat
   try {
     await settleServerRun(projectId, stored.runId, {
       status: 'interrupted',
-      summary: '用户结束了暂停的服务端任务。',
+      summary: t('用户结束了暂停的服务端任务。'),
     }, true);
   } catch (error) {
-    state.appendMessage({ role: 'error', text: `结束任务尚未获得服务端确认，恢复凭据已保留：${error instanceof Error ? error.message : String(error)}` });
+    state.appendMessage({ role: 'error', text: t('结束任务尚未获得服务端确认，恢复凭据已保留：{detail}', { detail: error instanceof Error ? error.message : String(error) }) });
     return;
   }
   if (state.refs.runId.current !== stored.runId
@@ -54,7 +55,7 @@ export async function endFrozenServerRun(projectId: string, state: ServerRunStat
   state.setRunning(false);
   state.updateMessages((messages) => {
     const index = messages.findLastIndex((message) => message.reconcile !== undefined || message.paused === true);
-    const note = { role: 'note' as const, text: '已结束该任务。草稿与变更记录已保留。' };
+    const note = { role: 'note' as const, text: t('已结束该任务。草稿与变更记录已保留。') };
     return index < 0 ? [...messages, note]
       : messages.map((message, position) => position === index ? note : message);
   });

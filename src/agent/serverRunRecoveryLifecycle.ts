@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import { pauseBrowserServerRun, restoreContinuationMessages } from './serverRunPause';
 import { acknowledgeContinuation } from './serverRunContinue';
 import { useEffect, useRef } from 'react';
@@ -70,7 +71,7 @@ export async function finishLocalTerminal(context: RecoveryContext, metadata?: A
     if (typeof text !== 'string' || !commit
       || (stored.pendingContinuation && metadata?.recovery?.lastContinuationId !== stored.pendingContinuation.id)) {
       freezeRecoveredRun(context, { blocked: true, metadata: metadata ?? {}, existingOutcomes: [], decisions: [],
-        summary: '任务已结束，完整回复或继续指令的接收凭据尚不可核对。历史与草稿已保留，请重新核对或结束任务。' });
+        summary: t('任务已结束，完整回复或继续指令的接收凭据尚不可核对。历史与草稿已保留，请重新核对或结束任务。') });
       return;
     }
     acknowledgeContinuation(projectId, metadata!);
@@ -257,7 +258,7 @@ async function startRecoveredBrowserRun(
       state.toolExecutor.stop();
       // The browser is prepared, but a lease or revision race still prevents
       // model execution. Retry from fresh evidence without dispatching tools.
-      throw new Error(`服务端暂未允许恢复该任务：${authority.reason ?? `HTTP ${authority.status}`}`);
+      throw new Error(t('服务端暂未允许恢复该任务：{status}', { status: authority.reason ?? `HTTP ${authority.status}` }));
     }
   }
   patchStoredServerRun(context.projectId, { admissionPending: false });
@@ -270,7 +271,7 @@ async function startRecoveredBrowserRun(
   state.updateMessages((messages) => {
     const index = messages.findLastIndex((message) => message.reconcile !== undefined);
     return index < 0 ? messages : messages.map((message, position) => position === index
-      ? { role: 'note', text: '核对完成，已获得服务端确认并恢复任务。' } : message);
+      ? { role: 'note', text: t('核对完成，已获得服务端确认并恢复任务。') } : message);
   });
   state.refs.running.current = true;
   state.setRunning(true);
@@ -315,7 +316,7 @@ export async function continueActiveRecovery(
     // the interrupted output look like the model's completed answer.
     state.updateMessages((messages) => [
       ...messages,
-      { role: 'note', text: `${prepared.baselineNotice}上次输出已中断。` },
+      { role: 'note', text: t('{baselineNotice}上次输出已中断。', { baselineNotice: prepared.baselineNotice ?? '' }) },
     ]);
   }
   state.refs.terminalRun.current = null;
@@ -334,7 +335,7 @@ async function applyRecoveryPreparation(
     const baseline = adoptServerRunBaseline(context.projectId, context.state, prepared.metadata, context.stored.cursor ?? 0);
     if (baseline.adoptedBaseline) {
       restoreRecoveryMessages({ ...context, stored: readStoredServerRun(context.projectId) ?? context.stored });
-      context.state.appendMessage({ role: 'note', text: baseline.reason ?? '已按服务端显示基线恢复。' });
+      context.state.appendMessage({ role: 'note', text: baseline.reason ?? t('已按服务端显示基线恢复。') });
     }
     await finishLocalTerminal(context, prepared.metadata);
     return;

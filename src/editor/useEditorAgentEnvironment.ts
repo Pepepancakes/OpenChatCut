@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { PlayerRef } from '@remotion/player';
 import type { AgentContext } from '../agent/context';
@@ -132,7 +133,7 @@ function useAgentContext(options: AgentContextOptions): AgentContext {
     audio: AUDIO_ASSETS,
     getProjectId: () => projectId,
     openProject: async (nextProjectId: string) => {
-      if (!(await flushBeforeLeaveRef.current())) return { ok: false, error: '当前工程保存失败，已阻止切换工程' };
+      if (!(await flushBeforeLeaveRef.current())) return { ok: false, error: t('当前工程保存失败，已阻止切换工程') };
       if (nextProjectId === projectId) return { ok: true };
       window.location.hash = `#/editor/${nextProjectId}`;
       return { ok: true };
