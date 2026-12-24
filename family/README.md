@@ -38,7 +38,10 @@ automatically; pull from it only on purpose.
    on the timeline. That copy, and the reduced copy of photos over 4096 px, go
    to the app's media folder. Upstream wrote the reduced copy next to the
    original, where the app then could not find it.
-9. **`docker-compose.family.yml`**: shares one host video folder read-only.
+9. **Transitions keep each clip's zoom and position** (`src/gl/stagedMedia.ts`):
+   upstream drew both clips unzoomed for the length of a transition, so a
+   zoomed photo or a rotated clip jumped to its original size and back.
+10. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 
