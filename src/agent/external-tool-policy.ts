@@ -17,7 +17,7 @@ const DRAFT_EDIT_TOOL_NAMES = new Set([
   'set_aspect_ratio', 'manage_timelines', 'edit_track', 'apply_script',
   'edit_item', 'manage_effects', 'edit_captions', 'update_watermark',
   'manage_markers', 'apply_caption_avoidance', 'place_graphics_in_safe_zone', 'auto_reframe',
-  'manage_design_style',
+  'manage_design_style', 'sync_graphic_to_music',
   'import_timeline',
   'export_jianying_draft',
   // Local-path media import lands assets in the session's pool; the file copy

@@ -1,4 +1,5 @@
 export { READ_PROJECT_TOOL_SCHEMAS, READ_PROJECT_TOOL_NAMES } from './schemas/read-project-tools';
+import { propsWithoutMusicLevels } from '../../audio/musicLevels';
 import type { AgentContext } from '../context';
 import {
   captionTrackEntries,
@@ -50,7 +51,7 @@ function slimItem(
       assetId: e.assetId,
       overrides: e.overrides ?? {},
     })),
-    props: it.props ?? null,
+    props: propsWithoutMusicLevels(it.props) ?? null,
     hasTranscript: hasOperationalTranscript(it),
     transcriptStale: it.transcriptStale === true,
     voiceIsolation: it.denoisedSrc
