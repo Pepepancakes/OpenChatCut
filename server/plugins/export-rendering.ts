@@ -1,3 +1,4 @@
+import { localized } from '../ui-locale.ts';
 import { dirname } from 'node:path';
 import { mkdir, rename, unlink } from 'node:fs/promises';
 import {
@@ -119,7 +120,7 @@ export async function renderExportPlan(
       cleanupStatus,
       targetPath: filepath,
       message: oom
-        ? '导出时内存不足。请关闭其他程序、缩短导出范围或降低分辨率后重试；若仍失败，重启应用后再试。'
+        ? localized({ zh: '导出时内存不足。请关闭其他程序、缩短导出范围或降低分辨率后重试；若仍失败，重启应用后再试。', en: 'The export ran out of memory. Close other programs, export a shorter range or lower the resolution, then try again. If it still fails, restart the app.' })
         : message,
     }));
   }

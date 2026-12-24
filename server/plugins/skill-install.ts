@@ -4,6 +4,7 @@
 // discovers the installed directory automatically (skills-files discovery).
 // GitHub API is the primary path (GITHUB_TOKEN env raises the rate limit);
 // on 403 rate limits it falls back to a shallow git clone.
+import { localized } from '../ui-locale.ts';
 import { proxyDispatcher } from '../outbound-proxy.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
@@ -189,7 +190,7 @@ export function skillInstallPlugin(): Plugin {
         try {
           const body = await readJson(req);
           const result = await installGitHubSkill(body.repo, body.slug);
-          sendJson(res, 200, { ok: true, ...result, note: '技能已安装到用户技能目录，面板会自动展示。' });
+          sendJson(res, 200, { ok: true, ...result, note: localized({ zh: '技能已安装到用户技能目录，面板会自动展示。', en: 'The skill was installed in your skills folder and appears in the panel automatically.' }) });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           server.config.logger.error(`[api/skills/install] ${message}`);

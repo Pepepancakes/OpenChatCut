@@ -1,3 +1,4 @@
+import { localized } from '../ui-locale.ts';
 import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
 import { getKey, type KeyName } from '../keystore.ts';
@@ -42,25 +43,31 @@ export function llmHeaders(req?: IncomingMessage): Record<string, string> {
 
 export function llmErrorMessage(status: number, req?: IncomingMessage): string {
   const provider = llmProviderForRequest(req);
-  const label = llmProviderPreset(provider).label;
+  const label = llmProviderPreset(provider).label.replace('订阅登录', localized({ zh: '订阅登录', en: 'subscription sign-in' }));
   if (provider === 'xai-oauth' && (status === 401 || status === 403)) {
     return status === 403
-      ? 'xAI 拒绝了订阅会话的 API 访问（当前订阅档位可能未开放）。可升级订阅，或改在“设置 → Agent 模型 → xAI Grok”页配置 API Key 使用。'
-      : 'xAI 订阅会话已失效。请在终端运行 grok login 重新登录，然后在“设置 → Agent 模型 → xAI Grok (订阅登录)”页点击导入。';
+      ? localized({
+        zh: 'xAI 拒绝了订阅会话的 API 访问（当前订阅档位可能未开放）。可升级订阅，或改在“设置 → Agent 模型 → xAI Grok”页配置 API Key 使用。',
+        en: 'xAI refused API access for this subscription (your plan may not include it). Upgrade the plan, or set an API key under Settings → Agent Model → xAI Grok.',
+      })
+      : localized({
+        zh: 'xAI 订阅会话已失效。请在终端运行 grok login 重新登录，然后在“设置 → Agent 模型 → xAI Grok (订阅登录)”页点击导入。',
+        en: 'Your xAI subscription sign-in has expired. Run grok login in a terminal, then click Import under Settings → Agent Model → xAI Grok (subscription sign-in).',
+      });
   }
   if (status === 401 || status === 403) {
-    return `${label} 认证失败。请在“设置 → Agent 模型”中检查 API Key。`;
+    return localized({ zh: `${label} 认证失败。请在“设置 → Agent 模型”中检查 API Key。`, en: `${label} rejected the sign-in. Check the API key under Settings → Agent Model.` });
   }
   if (status === 402 || status === 429) {
-    return `${label} 额度不足或请求过于频繁。请检查账户额度，稍后重试。`;
+    return localized({ zh: `${label} 额度不足或请求过于频繁。请检查账户额度，稍后重试。`, en: `${label} is out of credit or getting too many requests. Check your account balance and try again later.` });
   }
   if (status === 404) {
-    return `${label} 的接口或模型不存在。请检查 Base URL 和模型名称。`;
+    return localized({ zh: `${label} 的接口或模型不存在。请检查 Base URL 和模型名称。`, en: `${label} could not find that address or model. Check the Base URL and the model name.` });
   }
   if (status >= 500) {
-    return `${label} 服务暂时不可用（HTTP ${status}）。请稍后重试或切换模型。`;
+    return localized({ zh: `${label} 服务暂时不可用（HTTP ${status}）。请稍后重试或切换模型。`, en: `${label} is temporarily unavailable (HTTP ${status}). Try again later or switch models.` });
   }
-  return `${label} 请求失败（HTTP ${status}）。请检查“设置 → Agent 模型”中的连接配置。`;
+  return localized({ zh: `${label} 请求失败（HTTP ${status}）。请检查“设置 → Agent 模型”中的连接配置。`, en: `${label} request failed (HTTP ${status}). Check the connection under Settings → Agent Model.` });
 }
 
 /** One dynamic proxy implementation shared by Vite dev and Electron production. */

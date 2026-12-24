@@ -7,6 +7,7 @@
 // expiry, and mirrors the current access token into the keystore so the llm
 // proxy, the connection test, and model selection all read it through the
 // normal provider path. Secrets never leave the server.
+import { localized } from './ui-locale.ts';
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -206,7 +207,7 @@ export async function refreshTokens(session: XaiSession): Promise<XaiSession> {
 async function invalidateSession(): Promise<void> {
   clearTimer();
   current = null;
-  statusError = '登录会话已失效，请重新导入。';
+  statusError = localized({ zh: '登录会话已失效，请重新导入。', en: 'The sign-in has expired. Please import it again.' });
   dropSessionFile();
   retryDelayMs = RETRY_MIN_MS;
   await setKeys({ [ACCESS_KEY]: '' });
@@ -278,11 +279,11 @@ export function importXaiOauthFromCli(): Promise<XaiOauthStatus> {
     try {
       text = readFileSync(CLI_AUTH_JSON, 'utf8');
     } catch {
-      throw new Error('未找到 ~/.grok/auth.json。请先在终端运行官方 Grok CLI 登录：grok login，完成后回来点击导入。');
+      throw new Error(localized({ zh: '未找到 ~/.grok/auth.json。请先在终端运行官方 Grok CLI 登录：grok login，完成后回来点击导入。', en: '~/.grok/auth.json was not found. Sign in with the official Grok CLI first (run grok login in a terminal), then come back and click Import.' }));
     }
     const parsed = parseGrokAuthJson(text);
     if (!parsed) {
-      throw new Error('无法解析 ~/.grok/auth.json 中的登录会话。请先在终端运行 grok login 完成登录。');
+      throw new Error(localized({ zh: '无法解析 ~/.grok/auth.json 中的登录会话。请先在终端运行 grok login 完成登录。', en: 'Could not read the sign-in in ~/.grok/auth.json. Run grok login in a terminal first.' }));
     }
     const previous = current;
     try {
@@ -298,7 +299,7 @@ export function importXaiOauthFromCli(): Promise<XaiOauthStatus> {
       current = previous;
       statusError = messageOf(error).slice(0, 160);
       armTimer();
-      throw new Error(`登录会话已读取但刷新失败：${messageOf(error)}`);
+      throw new Error(localized({ zh: `登录会话已读取但刷新失败：${messageOf(error)}`, en: `The sign-in was read but could not be refreshed: ${messageOf(error)}` }));
     }
   });
 }

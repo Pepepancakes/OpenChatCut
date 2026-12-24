@@ -4,6 +4,7 @@
 // Security invariant: The result only contains ok / message / status / latencyMs, and never echoes any key value;
 // The provider's error copy is flattened and truncated before entering the message. Align the endpoints and authentication headers of each provider call one by one
 // (Doubao audio-generation X-Api-Key / MiniMax base_resp / Gemini x-goog-api-key...).
+import { localized } from './ui-locale.ts';
 import { proxyDispatcher } from './outbound-proxy.ts';
 import { aceStepBaseUrl } from './plugins/music-acestep.ts';
 import { parseChatModels, readModelPages } from './llm-model-directory.ts';
@@ -53,16 +54,16 @@ export function probeUrlError(url: RequestInfo | URL): string | null {
   try {
     parsed = new URL(String(url));
   } catch {
-    return '探测地址不是合法 URL';
+    return localized({ zh: '探测地址不是合法 URL', en: 'The test address is not a valid URL' });
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return `探测地址协议不支持:${parsed.protocol}`;
+    return localized({ zh: `探测地址协议不支持:${parsed.protocol}`, en: `The test address uses an unsupported protocol: ${parsed.protocol}` });
   }
-  if (parsed.username || parsed.password) return '探测地址不允许携带内嵌凭据';
+  if (parsed.username || parsed.password) return localized({ zh: '探测地址不允许携带内嵌凭据', en: 'The test address must not contain a username or password' });
   const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host) || host.startsWith('fe80:')
     || host === 'metadata.google.internal') {
-    return '探测地址指向云元数据/链路本地网段,已拒绝';
+    return localized({ zh: '探测地址指向云元数据/链路本地网段,已拒绝', en: 'Refused: the test address points to a cloud metadata or link-local address' });
   }
   return null;
 }
@@ -476,7 +477,7 @@ export async function runProbe(page: string, overrides: Record<string, unknown>)
   if (!probe) return { ok: false, message: '该厂商暂不支持连接测试' };
   const get = makeGetter(overrides);
   const ready = probe.needs.some((group) => group.every((n) => get(n).length > 0));
-  if (!ready) return { ok: false, message: '尚未填写 API Key · 填好后再点测试' };
+  if (!ready) return { ok: false, message: localized({ zh: '尚未填写 API Key · 填好后再点测试', en: 'No API key entered yet · Fill it in, then test again' }) };
   const started = Date.now();
   try {
     const response = await probe.run(get);
@@ -487,9 +488,9 @@ export async function runProbe(page: string, overrides: Record<string, unknown>)
       if (vendorError) return { ok: false, status: response.status, latencyMs, message: vendorError };
       const models = probe.models?.(bodyText);
       const modelText = models
-        ? models.length > 0 ? ` · 已读取 ${models.length} 个模型` : ' · 接口未返回模型列表'
+        ? models.length > 0 ? localized({ zh: ` · 已读取 ${models.length} 个模型`, en: ` · ${models.length} ${models.length === 1 ? 'model' : 'models'} found` }) : localized({ zh: ' · 接口未返回模型列表', en: ' · The service returned no model list' })
         : '';
-      const okText = probe.okText?.(bodyText) ?? '连接成功 · 鉴权通过';
+      const okText = probe.okText?.(bodyText) ?? localized({ zh: '连接成功 · 鉴权通过', en: 'Connected · Key accepted' });
       return {
         ok: true,
         status: response.status,
