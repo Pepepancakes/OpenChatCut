@@ -1,7 +1,7 @@
-// Oversized still-image previews for the directory importer, split out of
+// Working copies of still images for the directory importer, split out of
 // directory-watch-import.ts to respect the 500-line source ceiling.
 import { createRequire } from 'node:module';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import { DirectoryImportCancelledError } from './directory-watch-import.ts';
 
 export const IMPORT_IMAGE_MAX_LONG_SIDE = 4096;
@@ -13,7 +13,7 @@ export function imagePreviewName(storedName: string, hasAlpha: boolean): string 
 /** The slice of sharp's API used for previews; sharp's own typings do not
  *  resolve under this project's module settings. */
 interface SharpPipeline {
-  metadata(): Promise<{ width?: number; height?: number; hasAlpha?: boolean }>;
+  metadata(): Promise<{ width?: number; height?: number; hasAlpha?: boolean; orientation?: number }>;
   rotate(): SharpPipeline;
   resize(options: {
     width: number;
@@ -32,15 +32,33 @@ function loadSharp(): SharpFactory {
   return createRequire(import.meta.url)('sharp') as SharpFactory;
 }
 
-export async function downscaleDirectoryImage(storedPath: string, signal: AbortSignal): Promise<string | null> {
+/** Where the working copy goes. Imports are referenced in place, so the source
+ *  path can be the user's own folder: never derive the output from it. */
+export interface ImagePreviewTarget {
+  readonly directory: string;
+  readonly storedName: string;
+}
+
+/**
+ * Write an upright, size-capped copy of a still into the upload directory, or
+ * return null when the source is usable as it is. Photos stored sideways with
+ * an EXIF orientation need a copy even below the cap: ffprobe reports their
+ * sensor dimensions, and the renderer would stretch them into that shape.
+ */
+export async function downscaleDirectoryImage(
+  sourcePath: string,
+  target: ImagePreviewTarget,
+  signal: AbortSignal,
+): Promise<string | null> {
   if (signal.aborted) throw new DirectoryImportCancelledError();
   const sharp = loadSharp();
-  const metadata = await sharp(storedPath, { failOn: 'none' }).metadata();
+  const metadata = await sharp(sourcePath, { failOn: 'none' }).metadata();
   const longSide = Math.max(metadata.width ?? 0, metadata.height ?? 0);
-  if (!longSide || longSide <= IMPORT_IMAGE_MAX_LONG_SIDE) return null;
+  const upright = (metadata.orientation ?? 1) === 1;
+  if (!longSide || (longSide <= IMPORT_IMAGE_MAX_LONG_SIDE && upright)) return null;
   const hasAlpha = metadata.hasAlpha === true;
-  const outputPath = join(dirname(storedPath), imagePreviewName(basename(storedPath), hasAlpha));
-  const pipeline = sharp(storedPath, { failOn: 'none' })
+  const outputPath = join(target.directory, imagePreviewName(target.storedName, hasAlpha));
+  const pipeline = sharp(sourcePath, { failOn: 'none' })
     .rotate()
     .resize({
       width: IMPORT_IMAGE_MAX_LONG_SIDE,
@@ -53,4 +71,3 @@ export async function downscaleDirectoryImage(storedPath: string, signal: AbortS
   if (signal.aborted) throw new DirectoryImportCancelledError();
   return outputPath;
 }
-

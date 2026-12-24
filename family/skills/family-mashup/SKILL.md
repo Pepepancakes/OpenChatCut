@@ -1,13 +1,13 @@
 ---
 name: family-mashup
 description: |
-  Build a short music-driven mashup from a folder of family phone videos (kids dancing, playing, events).
-  Use when the user asks for a family mashup, a dance mix, a highlight video of a child, or "make a video from this folder".
+  Build a short music-driven mashup from a folder of family phone videos and photos (kids dancing, playing, events).
+  Use when the user asks for a family mashup, a dance mix, a highlight video of a child, to add photos to a mix, or "make a video from this folder".
 ---
 
 # Family Mashup
 
-A recipe for turning a folder of casual phone clips into one finished, beat-cut
+A recipe for turning a folder of casual phone clips and photos into one finished, beat-cut
 video with a title, a build-up, and an ending. It encodes what worked on the
 first family dance mix and the corrections the family asked for afterwards.
 
@@ -17,7 +17,7 @@ what a *family* video needs on top of them.
 
 ## Ground rules
 
-- Never modify, move, or delete the source videos. Import them; edit the project.
+- Never modify, move, or delete the source videos or photos. Import them; edit the project.
 - Ask before using a name in a title. Do not guess it from a folder name.
 - Music: use a track the user supplies or one generated in the project. Do not
   fetch commercial songs.
@@ -31,6 +31,9 @@ what a *family* video needs on top of them.
 1. **Import and look.** Import the folder. For every clip, inspect source frames
    (`view_asset_frames`) across its whole length before choosing anything.
    Note per clip: orientation, who is in it, and the two or three best moments.
+   Look at every photo too, and note its pixel size, how many people are in it,
+   and roughly where each face is (see *Photos*). If a photo fails to import,
+   it is probably HEIC; tell the user which ones and carry on without them.
 2. **Fix orientation first.** A clip filmed sideways has no rotation flag; rotate
    it 90° and scale to fill. Mixed portrait/landscape: pick the majority as the
    canvas (usually 9:16 for phone footage) and tell the user which you chose.
@@ -58,7 +61,91 @@ what a *family* video needs on top of them.
    unfinished; one with an effect on every cut reads as a template.
 7. **Review before showing.** Render timeline frames at every cut
    (`view_timeline_frames` with `cuts`) and check each shot against step 3.
+   For each photo, also check its first, middle, and last frame.
    Replace anything that fails. Then export.
+
+## Photos
+
+Mix photos in whenever the folder has usable ones, unless the user asked for
+video only. A photo in a mashup always moves; a still one looks like the video
+froze.
+
+**Choosing.** Same test as step 3: face visible, sharp, readable at a glance.
+From a burst of near-identical shots, use one. Skip screenshots and documents.
+
+**Where they go.** Video carries the action, photos carry the faces.
+
+| Section | Photo use | Time on screen |
+| --- | --- | --- |
+| Intro, breakdown, outro | Slow push in, pull out, or pan | 4 to 8 beats |
+| Drops | Beat pulse, no slow move | 2 beats |
+| One-beat run in the second drop | A burst of 3 to 6 photos | 1 beat each |
+
+- Default to about one photo for every two video clips. Follow the user if they
+  want more. If there are many more photos than clips, say so and ask.
+- Outside a burst, never place more than two photos in a row.
+- The shot that lands on a drop is a video clip with real action, unless the
+  user names a photo as the best moment.
+- Do not put a photo under the countdown; it needs something that moves.
+
+**Framing.** A photo is first fitted inside the canvas, so most need scaling up
+to fill it. From canvas `W x H` and photo `w x h`:
+
+- `r = min(W/w, H/h)`, `p = w*r/W`, `q = h*r/H`. The larger of `p` and `q` is 1.
+- Fill scale `F = 1 / min(p, q)`. Below it, empty bars show.
+
+| Photo | F on 9:16 | F on 16:9 |
+| --- | --- | --- |
+| Portrait 3:4 | 1.34 | 2.37 |
+| Landscape 4:3 | 2.37 | 1.34 |
+| Portrait 9:16 | 1.0 | 3.17 |
+| Landscape 16:9 | 3.17 | 1.0 |
+
+To put a face at the right place, take its centre as `fx, fy` (0 to 1 from the
+photo's top left). At scale `S`:
+
+- `x = (0.5 - fx) * 100 * S * p`, limited to plus or minus `50 * (S*p - 1)`
+- `y = (0.42 - 0.5) * 100 + (0.5 - fy) * 100 * S * q`, limited to plus or minus
+  `50 * (S*q - 1)`
+
+The limits stop the edge of the photo from showing; if one is negative, use 0.
+`x` and `y` are percentages of the canvas, as `edit_item` expects.
+
+**Pick a move by what is in the photo.** Each is a `keyframes` update on the
+photo's clip (`type: image`), with one key at frame 0 and one on its last frame
+(duration minus 1). Work out `x` and `y` separately for each end, and use the
+same easing for `scale`, `x`, and `y` or an edge can show midway.
+
+| Photo | Move | Scale | Easing |
+| --- | --- | --- | --- |
+| One person | Push in on the face | `1.02*F` to `1.14*F` | `linear` |
+| One person, wide scene worth seeing | Pull out from the face | `1.15*F` to `1.02*F` | `linear` |
+| Two or more, too spread out to fit when filled | Pan from one face to another | `1.03*F` at both ends | `easeInOut` |
+| Group, or any face the crop would lose | Whole photo on a blurred copy of itself | `1.0` to `1.08`, no `x` or `y` | `linear` |
+
+- The last one needs `backgroundFill: true` on the clip, which only works on the
+  bottom video track (V1). It is the safe choice when unsure.
+- A pan starts and ends on a face. Never pan in from empty background.
+- Alternate the direction from one photo to the next.
+- If filling enlarges the photo past its real pixels (`r * F` above about 1.3),
+  it will look soft. Use the blurred background instead.
+
+Example, a 3072x4080 portrait photo on a 1080x1920 canvas with the face at
+(0.5, 0.38), held for 57 frames:
+
+```json
+{ "type": "image", "itemId": "...", "keyframes": {
+  "scale": [{ "frame": 0, "value": 1.365, "easing": "linear" }, { "frame": 56, "value": 1.526 }],
+  "x": [{ "frame": 0, "value": 0, "easing": "linear" }, { "frame": 56, "value": 0 }],
+  "y": [{ "frame": 0, "value": 1.0, "easing": "linear" }, { "frame": 56, "value": 5.68 }] } }
+```
+
+**On drops.** Frame the photo at scale `F` with fixed `x` and `y`, and make the
+beat pulse relative to it: `1.08*F` back to `F`, not `1.08` back to `1.0`. Skip
+the pulse when a face is close to the top or bottom edge, because the pop crops
+it.
+
+Transitions work on photos as they do on clips. `speed` does not apply to them.
 
 ## Effects recipe
 
@@ -86,7 +173,8 @@ with a source window half as long as its slot, then update it with
 **Beat pulse.** On drop shots only, add `scale` keyframes that pop on each
 beat: `1.08` (easing `easeOut`) at the beat frame, back to `1.0` nine frames
 later. Keyframe frames are item-local, so the first beat of a clip that starts
-on a beat is frame 0. One beat is `fps * 60 / bpm` frames.
+on a beat is frame 0. One beat is `fps * 60 / bpm` frames. Photos need
+different values; see *On drops* under *Photos*.
 
 **Colour split.** `builtin:fx-rgb-split` (`type: effect`, `targetItemId`) on the
 shots in the one-beat run, and nowhere else.
@@ -126,7 +214,7 @@ Fonts for the countdown font; pick a bundled family with `search_fonts`.
 
 ## What to tell the user
 
-- Which clips were left out and why.
+- Which clips and photos were left out and why.
 - Any assumption made (canvas shape, title text, music choice).
 - What was checked on stills versus what only they can judge (pacing, whether
   the music fits).
