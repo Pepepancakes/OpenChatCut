@@ -2,7 +2,7 @@
 name: family-montage
 description: |
   Build a calm, warm family montage from a folder of phone videos and photos: long shots, soft dissolves, gentle photo moves, small chapter titles, and real voices or laughter let through the music.
-  Use when the user asks for a holiday video, a year in review, a birthday or trip recap, a slideshow, a memory or tribute video, or anything "calm", "slow", "gentle" or "sentimental". For a fast, beat-cut dance mix, use family-mashup instead.
+  Use when the user asks for a holiday video, a birthday or trip recap, a slideshow, a memory or tribute video, or anything "calm", "slow", "gentle" or "sentimental". For a fast, beat-cut dance mix, use family-mashup instead; for a whole year, family-year-review.
 ---
 
 # Family Montage
@@ -39,7 +39,7 @@ slow and warm?"
    - Canvas: 16:9 if it will be watched on a TV or computer, 9:16 for phones.
      When the user does not say, follow the majority of the footage and say so.
 3. **Order it.** Group shots into 3 to 6 chapters and keep each together.
-   - Year in review: by month or season. Holiday or trip: by day, or arriving,
+   - A whole year: use `family-year-review`. Holiday or trip: by day, or arriving,
      doing, winding down. Tribute: oldest to newest.
    - Phone file names often contain the date (`PXL_20260704_...`). Copies from
      chat apps often do not. When a date is unknown, ask or put the shot where it

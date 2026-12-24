@@ -2,7 +2,7 @@
 name: family-mashup
 description: |
   Build a short music-driven mashup from a folder of family phone videos and photos (kids dancing, playing, events).
-  Use when the user asks for a family mashup, a dance mix, a highlight video of a child, to add photos to a mix, or "make a video from this folder". For something calm, such as a holiday or year-in-review montage, use family-montage instead.
+  Use when the user asks for a family mashup, a dance mix, a highlight video of a child, to add photos to a mix, or "make a video from this folder". For something calm, such as a holiday montage, use family-montage instead; for a whole year, family-year-review.
 ---
 
 # Family Mashup

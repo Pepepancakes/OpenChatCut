@@ -4,17 +4,30 @@ import { join, relative } from 'node:path';
 import {
   AGENT_LOCAL_MEDIA_MAX_ENTRIES,
   isAgentLocalMediaRequest,
+  type AgentLocalMediaDatedEntry,
   type AgentLocalMediaEntry,
   type AgentLocalMediaResult,
 } from '../shared/agent-local-media.ts';
 import { resolveAgentMediaPath } from './local-path-import.ts';
 import { directoryMediaKind } from './directory-watch-import.ts';
+import { mediaDate } from './media-date.ts';
+import { mediaYearOverview, sampleMonth } from './media-year.ts';
+
+/** Photos and videos only, oldest first. */
+async function withDates(entries: readonly AgentLocalMediaEntry[]): Promise<AgentLocalMediaDatedEntry[]> {
+  const dated = await Promise.all(entries.flatMap((entry) => (
+    entry.kind === 'image' || entry.kind === 'video'
+      ? [mediaDate({ path: entry.path, size: entry.size ?? 0, modifiedAt: entry.modifiedAt ?? 0 }, entry.kind)
+        .then((date) => ({ ...entry, ...date }))]
+      : [])));
+  return dated.sort((left, right) => (left.takenAt < right.takenAt ? -1 : left.takenAt > right.takenAt ? 1 : 0));
+}
 
 export async function browseLocalMedia(request: unknown): Promise<AgentLocalMediaResult> {
   if (!isAgentLocalMediaRequest(request)) throw new Error('invalid local media browse request');
   const root = await resolveAgentMediaPath(request.path ?? homedir());
   const query = (request.query ?? '').toLocaleLowerCase();
-  const entries: AgentLocalMediaEntry[] = [];
+  let entries: AgentLocalMediaEntry[] = [];
   const errors: Array<{ path: string; error: string }> = [];
   const queue = [{ path: root, depth: 0 }];
   let scanned = 0;
@@ -52,6 +65,19 @@ export async function browseLocalMedia(request: unknown): Promise<AgentLocalMedi
     if (scanned > AGENT_LOCAL_MEDIA_MAX_ENTRIES) break;
   }
   entries.sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+  if (request.year !== undefined) {
+    const dated = await withDates(entries);
+    if (request.month === undefined) {
+      return { path: root, overview: mediaYearOverview(dated, request.year, request.shots), entries: [],
+        nextOffset: null, truncated, errors: errors.slice(0, 50),
+      };
+    }
+    const month = `${request.year}-${String(request.month).padStart(2, '0')}`;
+    const taken = dated.filter((entry) => entry.takenAt.startsWith(month));
+    // Long pages are archived before the agent sees them; it has takenAt instead of these.
+    entries = (request.shots === undefined ? taken : sampleMonth(taken, request.shots))
+      .map(({ size: _size, modifiedAt: _modifiedAt, ...entry }) => entry);
+  }
   const offset = request.offset ?? 0;
   const end = offset + (request.limit ?? 100);
   return { path: root, entries: entries.slice(offset, end),

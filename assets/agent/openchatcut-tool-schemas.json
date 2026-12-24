@@ -5709,7 +5709,7 @@
     },
     {
       "name": "browse_local_media",
-      "description": "Browse local directories or search local media filenames before importing into the media pool. Desktop access is enabled by default and an explicit AGENT_IMPORT_ROOTS setting restricts it; a browser session requires that allowlist. Defaults to the home directory; pass an absolute path to browse a specific folder or drive. Returns directories and supported media paths, sizes, and modification times without importing. Use recursive with query/kind to find candidates, then import_assets for selected files. Follow nextOffset for more results. If truncated, browse narrower subdirectories; symlinks are not followed.",
+      "description": "Browse local directories or search local media filenames before importing into the media pool. Desktop access is enabled by default and an explicit AGENT_IMPORT_ROOTS setting restricts it; a browser session requires that allowlist. Defaults to the home directory; pass an absolute path to browse a specific folder or drive. Returns directories and supported media paths, sizes, and modification times without importing. Use recursive with query/kind to find candidates, then import_assets for selected files. Pass year to find out when photos and videos were taken: year alone returns a month-by-month overview with a fair share of shots per month and occasion (for a year in review); year with month lists that month in date order with takenAt and dateSource (camera or filename; modified is only a guess). Keep limit at 60 or less there, or the page is archived for its length. Follow nextOffset for more results. If truncated, browse narrower subdirectories; symlinks are not followed.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -5735,6 +5735,24 @@
           "recursive": {
             "type": "boolean",
             "description": "Search subdirectories, up to 12 levels and 10000 entries. Default false."
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1990,
+            "maximum": 2100,
+            "description": "Year taken. The first call on a big folder can take a minute."
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Month taken; needs year."
+          },
+          "shots": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Needs year. Shots the overview shares out (default 40); with month, how many files to list, spread over its days."
           },
           "offset": {
             "type": "integer",
@@ -6725,7 +6743,7 @@
     },
     {
       "name": "browse_local_media",
-      "description": "Browse local directories or search local media filenames before importing into the media pool. Desktop access is enabled by default and an explicit AGENT_IMPORT_ROOTS setting restricts it; a browser session requires that allowlist. Defaults to the home directory; pass an absolute path to browse a specific folder or drive. Returns directories and supported media paths, sizes, and modification times without importing. Use recursive with query/kind to find candidates, then import_assets for selected files. Follow nextOffset for more results. If truncated, browse narrower subdirectories; symlinks are not followed.",
+      "description": "Browse local directories or search local media filenames before importing into the media pool. Desktop access is enabled by default and an explicit AGENT_IMPORT_ROOTS setting restricts it; a browser session requires that allowlist. Defaults to the home directory; pass an absolute path to browse a specific folder or drive. Returns directories and supported media paths, sizes, and modification times without importing. Use recursive with query/kind to find candidates, then import_assets for selected files. Pass year to find out when photos and videos were taken: year alone returns a month-by-month overview with a fair share of shots per month and occasion (for a year in review); year with month lists that month in date order with takenAt and dateSource (camera or filename; modified is only a guess). Keep limit at 60 or less there, or the page is archived for its length. Follow nextOffset for more results. If truncated, browse narrower subdirectories; symlinks are not followed.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -6751,6 +6769,24 @@
           "recursive": {
             "type": "boolean",
             "description": "Search subdirectories, up to 12 levels and 10000 entries. Default false."
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1990,
+            "maximum": 2100,
+            "description": "Year taken. The first call on a big folder can take a minute."
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Month taken; needs year."
+          },
+          "shots": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Needs year. Shots the overview shares out (default 40); with month, how many files to list, spread over its days."
           },
           "offset": {
             "type": "integer",
