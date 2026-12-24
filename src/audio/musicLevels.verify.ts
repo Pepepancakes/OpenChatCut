@@ -64,7 +64,7 @@ assert.equal(measureMusicLevels([], 2), null);
 }
 
 // ── Tool: position, trim, speed, fade and split pieces map to the right moments ──
-const skill = readFileSync('family/skills/family-mashup/SKILL.md', 'utf8');
+const skill = readFileSync('family/skills/family-mashup/SKILL.md', 'utf8').replace(/\r\n/g, '\n');
 const overlayCode = /```jsx\n([\s\S]*?)```/.exec(skill)![1]!;
 const graphic = {
   id: 'graphic', kind: 'motion-graphic', track: 'V2', name: 'overlay', code: overlayCode,
