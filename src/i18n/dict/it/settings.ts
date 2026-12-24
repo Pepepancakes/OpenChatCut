@@ -457,6 +457,7 @@ const overrides: Record<string, string> = {
   '默认 https://api.mureka.ai': 'Predefinito: https://api.mureka.ai',
   '默认 https://api.openai.com': 'Predefinito: https://api.openai.com',
   '默认 https://api.upload-post.com': 'Predefinito: https://api.upload-post.com',
+  '在本机运行的免费开源音乐模型：无需 API Key，数据不出本机。先启动 ACE-Step API 服务，再填写它的地址。': 'Modello musicale open source gratuito eseguito su questo computer. Nessuna chiave API e nessun dato inviato altrove. Avvia prima il server API di ACE-Step, poi inserisci il suo indirizzo.',
   '默认 https://api.sonilo.com': 'Predefinito: https://api.sonilo.com',
   '默认 https://ark.cn-beijing.volces.com/api/v3': 'Predefinito: https://ark.cn-beijing.volces.com/api/v3',
   '默认 https://generativelanguage.googleapis.com': 'Predefinito: https://generativelanguage.googleapis.com',

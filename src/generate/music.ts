@@ -5,7 +5,7 @@ export interface SubmitMusicArgs {
   operationId?: string;
   prompt?: string;
   name?: string;
-  provider?: 'mureka' | 'minimax' | 'atlas' | 'sonilo';
+  provider?: 'mureka' | 'minimax' | 'atlas' | 'sonilo' | 'acestep';
   mode?: 'instrumental' | 'song' | 'prompt-song' | 'soundtrack' | 'track' | 't2m' | 'cover' | 'v2m';
   lyrics?: string;
   isInstrumental?: boolean;
@@ -13,6 +13,9 @@ export interface SubmitMusicArgs {
   sampleRate?: number;
   bitrate?: number;
   audioFormat?: 'mp3' | 'wav' | 'pcm' | 'flac';
+  /** ACE-Step only: tempo and length of the generated track. */
+  bpm?: number;
+  durationSeconds?: number;
   /** Project audio asset id for MiniMax music-cover (requires music-cover model in settings). */
   referenceAssetId?: string;
   coverFeatureId?: string;

@@ -233,6 +233,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
           { value: 'minimax', label: 'MiniMax' },
           { value: 'atlas', label: 'Atlas Cloud' },
           { value: 'sonilo', label: 'Sonilo' },
+          { value: 'acestep', label: 'ACE-Step' },
         ]),
         vendors: [
           { key: 'music/mureka', vendor: 'mureka', title: 'Mureka', fields: [
@@ -255,6 +256,9 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
               secret('SONILO_API_KEY', 'API Key'),
               text('SONILO_BASE_URL', 'Base URL', '默认 https://api.sonilo.com'),
             ] },
+          { key: 'music/acestep', vendor: 'acestep', title: 'ACE-Step',
+            note: '在本机运行的免费开源音乐模型：无需 API Key，数据不出本机。先启动 ACE-Step API 服务，再填写它的地址。',
+            fields: [text('ACESTEP_BASE_URL', 'Base URL', 'http://127.0.0.1:8001')] },
         ] },
       SOUND_SETTINGS_GROUP,
     ],

@@ -292,6 +292,9 @@ export function serverPlugins(options: { projectStoreHttp?: boolean; confirmSkil
       get soniloApiKey() {
         return getKey("SONILO_API_KEY");
       },
+      get acestepBaseUrl() {
+        return getKey("ACESTEP_BASE_URL");
+      },
     }),
     videoGenerationPlugin({
       get seedanceBaseUrl() {

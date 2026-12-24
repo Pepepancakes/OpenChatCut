@@ -5,6 +5,7 @@
 // The provider's error copy is flattened and truncated before entering the message. Align the endpoints and authentication headers of each provider call one by one
 // (Doubao audio-generation X-Api-Key / MiniMax base_resp / Gemini x-goog-api-key...).
 import { proxyDispatcher } from './outbound-proxy.ts';
+import { aceStepBaseUrl } from './plugins/music-acestep.ts';
 import { parseChatModels, readModelPages } from './llm-model-directory.ts';
 import { getKey, KEY_NAMES, type KeyName } from './keystore.ts';
 import { r2Probe } from './r2.ts';
@@ -251,6 +252,10 @@ const soniloProbe: ProbeDef = { needs: [['SONILO_API_KEY']],
     { signal: t(), headers: bearer(get('SONILO_API_KEY')) }) };
 
 
+// Local server, no key: /health answers once the API server is up.
+const aceStepProbe: ProbeDef = { needs: [['ACESTEP_BASE_URL']],
+  run: (get) => fetch(`${aceStepBaseUrl(get('ACESTEP_BASE_URL'))}/health`, { signal: t(), redirect: 'error' }) };
+
 /** page key (same name as the vendor page key of settingsSchema) → detection definition.*/
 export const PROBES: Record<string, ProbeDef> = {
   'jev/typesafe': jevProbe,
@@ -371,7 +376,7 @@ export const PROBES: Record<string, ProbeDef> = {
   },
   'music/minimax': minimaxProbe,
   'music/atlas': atlasMusicProbe,
-  'music/sonilo': soniloProbe, 'sound/sonilo': soniloProbe, 'sound/elevenlabs': elevenLabsProbe,
+  'music/acestep': aceStepProbe, 'music/sonilo': soniloProbe, 'sound/sonilo': soniloProbe, 'sound/elevenlabs': elevenLabsProbe,
   // /v1/search has been opened to anonymous users (the measured number is 200 without key), and the key; collections cannot be detected
   // It is the account binding endpoint, and the fake key is stable 401.
   'stock/pexels': {

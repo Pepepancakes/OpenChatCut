@@ -117,9 +117,37 @@ function validateAtlas(input: MusicRequest, mode: MusicMode, prompt: string, lyr
   if (input.audioFormat && !['mp3', 'wav', 'pcm'].includes(input.audioFormat)) throw new Error('Atlas audioFormat must be mp3, wav, or pcm');
 }
 
+// ACE-Step runs on this computer: text (and optional lyrics) in, one track out.
+// Tempo and length are its own controls, so no other provider accepts them.
+function validateAceStep(input: MusicRequest, mode: MusicMode, prompt: string, lyrics?: string): void {
+  if (mode !== 't2m') throw new Error('acestep mode must be t2m');
+  rejectMurekaOnly({ ...input, count: input.count === 1 ? undefined : input.count });
+  if (input.referenceAudioPath || input.coverFeatureId || input.lyricsOptimizer !== undefined
+    || input.sampleRate !== undefined || input.bitrate !== undefined) {
+    throw new Error('MiniMax-only controls are not supported by acestep');
+  }
+  if (!prompt || prompt.length > 2000) throw new Error('ACE-Step prompt is required and must be at most 2000 characters');
+  if (lyrics && lyrics.length > 5000) throw new Error('ACE-Step lyrics must be at most 5000 characters');
+  if (input.isInstrumental && lyrics) throw new Error('ACE-Step instrumental generation cannot be combined with lyrics');
+  if (input.isInstrumental === false && !lyrics) throw new Error('ACE-Step vocals require lyrics');
+  if (input.bpm !== undefined && (!Number.isInteger(input.bpm) || input.bpm < 30 || input.bpm > 300)) {
+    throw new Error('ACE-Step bpm must be an integer from 30 to 300');
+  }
+  if (input.durationSeconds !== undefined
+    && (!Number.isFinite(input.durationSeconds) || input.durationSeconds < 10 || input.durationSeconds > 600)) {
+    throw new Error('ACE-Step durationSeconds must be from 10 to 600');
+  }
+  if (input.audioFormat && !['mp3', 'wav', 'flac'].includes(input.audioFormat)) throw new Error('ACE-Step audioFormat must be mp3, wav, or flac');
+}
+
 export function validateMusicRequest(input: MusicRequest): ValidMusicRequest {
   const provider = String(input.provider ?? 'mureka');
-  if (provider !== 'mureka' && provider !== 'minimax' && provider !== 'atlas' && provider !== 'sonilo') throw new Error('provider must be mureka, minimax, atlas, or sonilo');
+  if (provider !== 'mureka' && provider !== 'minimax' && provider !== 'atlas' && provider !== 'sonilo' && provider !== 'acestep') {
+    throw new Error('provider must be mureka, minimax, atlas, sonilo, or acestep');
+  }
+  if (provider !== 'acestep' && (input.bpm !== undefined || input.durationSeconds !== undefined)) {
+    throw new Error('bpm and durationSeconds are supported by the acestep provider only');
+  }
   const inferredMode: MusicMode = provider === 'mureka' ? 'instrumental'
     : provider === 'sonilo' ? 'v2m'
       : provider === 'minimax' && (input.referenceAudioPath || input.coverFeatureId) ? 'cover' : 't2m';
@@ -136,6 +164,7 @@ export function validateMusicRequest(input: MusicRequest): ValidMusicRequest {
     if (input.audioFormat && !['mp3', 'wav', 'flac'].includes(input.audioFormat)) throw new Error('Mureka audioFormat must be mp3, wav, or flac');
     validateMurekaMode(input, mode, prompt, lyrics);
   } else if (provider === 'minimax') validateMinimax(input, mode, prompt, lyrics);
+  else if (provider === 'acestep') validateAceStep(input, mode, prompt, lyrics);
   else validateAtlas(input, mode, prompt, lyrics);
   const name = optionalText(input.name) ?? `Music · ${(prompt || mode).slice(0, 36)}`;
   return {
@@ -148,7 +177,8 @@ export function validateMusicRequest(input: MusicRequest): ValidMusicRequest {
     lyricsOptimizer: provider === 'minimax' && input.lyricsOptimizer === true,
     sampleRate: input.sampleRate ?? 44_100,
     bitrate: input.bitrate ?? 256_000,
-    audioFormat: input.audioFormat ?? 'mp3',
+    // ACE-Step needs ffmpeg on its own PATH to write MP3; WAV always works.
+    audioFormat: input.audioFormat ?? (provider === 'acestep' ? 'wav' : 'mp3'),
     count: input.count ?? 1,
     stream: input.stream === true,
     coverMode: mode === 'cover',

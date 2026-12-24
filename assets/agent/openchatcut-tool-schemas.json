@@ -1860,7 +1860,7 @@
     },
     {
       "name": "submit_music",
-      "description": "Submit a Mureka, MiniMax, Atlas Cloud, or Sonilo music job. Mureka supports instrumental, lyrics song, prompt song, soundtrack, and track/stem modes with up to 3 results. MiniMax supports text-to-music and cover. Atlas Cloud supports text-to-music through its asynchronous audio API. Sonilo v2m generates music from a project video asset (the rendered cut, up to 6 minutes) — video-conditioned, with a single optional style prompt. Results are saved to the media pool.",
+      "description": "Submit a Mureka, MiniMax, Atlas Cloud, Sonilo, or ACE-Step music job. Mureka supports instrumental, lyrics song, prompt song, soundtrack, and track/stem modes with up to 3 results. MiniMax supports text-to-music and cover. Atlas Cloud supports text-to-music through its asynchronous audio API. Sonilo v2m generates music from a project video asset (the rendered cut, up to 6 minutes) — video-conditioned, with a single optional style prompt. ACE-Step t2m runs free on the local computer and takes bpm and durationSeconds. Results are saved to the media pool.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -1875,7 +1875,8 @@
               "mureka",
               "minimax",
               "atlas",
-              "sonilo"
+              "sonilo",
+              "acestep"
             ],
             "description": "Defaults to mureka."
           },
@@ -1891,16 +1892,28 @@
               "cover",
               "v2m"
             ],
-            "description": "Mureka: instrumental/song/prompt-song/soundtrack/track. MiniMax: t2m/cover. Atlas Cloud: t2m. Sonilo: v2m (video-to-music)."
+            "description": "Mureka: instrumental/song/prompt-song/soundtrack/track. MiniMax: t2m/cover. Atlas Cloud and ACE-Step: t2m. Sonilo: v2m (video-to-music)."
           },
           "lyrics": {
             "type": "string",
             "maxLength": 5000,
-            "description": "Mureka song/track or MiniMax t2m/cover lyrics. Provider-specific limits are validated."
+            "description": "Mureka song/track, MiniMax t2m/cover, or ACE-Step t2m lyrics. Provider-specific limits are validated."
           },
           "isInstrumental": {
             "type": "boolean",
-            "description": "MiniMax or Atlas Cloud t2m only. Force instrumental."
+            "description": "MiniMax, Atlas Cloud, or ACE-Step t2m only. Force instrumental."
+          },
+          "bpm": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 300,
+            "description": "ACE-Step only. Requested tempo."
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 600,
+            "description": "ACE-Step only. Requested track length in seconds."
           },
           "lyricsOptimizer": {
             "type": "boolean",
@@ -1922,7 +1935,7 @@
               "pcm",
               "flac"
             ],
-            "description": "MiniMax/Atlas Cloud: mp3/wav/pcm. Mureka: mp3/wav/flac. Default mp3."
+            "description": "MiniMax/Atlas Cloud: mp3/wav/pcm. Mureka and ACE-Step: mp3/wav/flac. Default mp3; ACE-Step defaults to wav."
           },
           "referenceAssetId": {
             "type": "string",
