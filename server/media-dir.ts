@@ -2,6 +2,8 @@
 // The default profile preserves MEDIA_DIR → worktree default → R2 read-through semantics
 // and legacy-copy behavior. Isolated development profiles use only their profile media
 // directory: no legacy fallback, legacy copy, MEDIA_DIR override, or R2 read-through.
+import { localized } from './ui-locale.ts';
+import { DIR_PROBE_TEXT } from './dir-probe-text.ts';
 import { createReadStream, existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -400,26 +402,27 @@ export async function checkMediaDir(
   profile: RuntimeProfile = runtimeProfile(),
 ): Promise<DirProbeBody> {
   if (isIsolatedDevProfile(profile)) {
-    return { ok: false, error: '隔离开发配置固定使用独立素材目录，不能修改 MEDIA_DIR' };
+    return { ok: false, error: localized({ zh: '隔离开发配置固定使用独立素材目录，不能修改 MEDIA_DIR', en: 'This isolated development profile uses its own media folder, so MEDIA_DIR cannot be changed' }) };
   }
-  if (!raw.trim()) return { ok: true, note: `未设置 · 使用默认目录 ${profile.mediaDir}` };
+  const text = localized(DIR_PROBE_TEXT);
+  if (!raw.trim()) return { ok: true, note: text.unset(profile.mediaDir) };
   const dir = expandMediaDir(raw);
-  if (!dir) return { ok: false, error: '必须是绝对路径（可用 ~/ 开头）' };
+  if (!dir) return { ok: false, error: text.notAbsolute };
   try {
     await mkdir(dir, { recursive: true });
     const probe = join(dir, `.cc-dir-probe-${process.pid}`);
     await writeFile(probe, 'ok');
     await unlink(probe);
-    return { ok: true, note: `目录可写 · ${dir}` };
+    return { ok: true, note: text.writable(dir) };
   } catch (err) {
-    return { ok: false, error: `目录不可写 · ${err instanceof Error ? err.message : String(err)}` };
+    return { ok: false, error: text.notWritable(err instanceof Error ? err.message : String(err)) };
   }
 }
 
 export function mediaDirPostCheck(bodyText: string): string | null {
   try {
     const body = JSON.parse(bodyText) as DirProbeBody;
-    return body.ok ? null : (body.error ?? '目录检查失败');
+    return body.ok ? null : (body.error ?? localized(DIR_PROBE_TEXT).failed);
   } catch {
     return null;
   }
