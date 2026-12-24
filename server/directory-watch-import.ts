@@ -70,10 +70,10 @@ export interface DirectoryImportDependencies {
   ) => Promise<DirectoryMediaProbe>;
   readonly unlink: (path: string) => Promise<void>;
   /**
-   * Writes a downscaled preview next to an oversized still image and returns
-   * its path, or null when the image is already small enough.
+   * Writes an upright, size-capped copy of a still image into the upload
+   * directory and returns its path, or null when the source is usable as is.
    */
-  readonly downscaleImage?: (storedPath: string, signal: AbortSignal) => Promise<string | null>;
+  readonly downscaleImage?: typeof downscaleDirectoryImage;
 }
 
 /**
@@ -333,7 +333,9 @@ async function resolveDirectoryPublication(
       // A preview failure (an unsupported codec such as some HEIC files) falls
       // back to the original, exactly as before this preview existed.
       const previewPath = await checked(
-        dependencies.downscaleImage(storedPath, request.signal).catch((error: unknown) => {
+        dependencies.downscaleImage(storedPath, {
+          directory: request.pinnedUploadDirectory, storedName: imported.storedName,
+        }, request.signal).catch((error: unknown) => {
           if (error instanceof DirectoryImportCancelledError) throw error;
           return null;
         }),

@@ -9,9 +9,9 @@ import { glPreviewFailureReason } from './previewAdapter';
 import type { SelectedPreviewFallbackReason, SelectedPreviewStatusListener } from './previewAdapter';
 import { GLSL_TRANSITIONS } from './transitions';
 import { glEffects } from './clipEffects';
-import { sourceSize, useCapturedFrame, type CapturedFrame } from './capturedFrame';
+import { useCapturedFrame, type CapturedFrame } from './capturedFrame';
 import type { AspectFit, GlslTransitionType, TimelineItem, TransitionDirection } from '../editor/types';
-import { backgroundFillAppearanceFor, backgroundFillFilter } from '../editor/backgroundFill';
+import { drawMediaFrame, type InputSource } from './stagedMedia';
 import { clipOpacityAt } from '../editor/clipFade';
 import { offthreadTrimBefore, offthreadVideoTransparent, useRuntimeVideoDecoder, type ServerVideoDecoder } from '../editor/serverVideoDecoder';
 import { createWaitScheduler } from './waitScheduler';
@@ -57,51 +57,9 @@ interface GlTransitionProps {
 }
 
 type MediaEl = HTMLVideoElement | HTMLImageElement;
-/** What a staging canvas draws: a live element, or a render's captured frame. */
-type InputSource = MediaEl | HTMLCanvasElement;
 
 const isReady = (el: MediaEl): boolean =>
   el instanceof HTMLVideoElement ? el.readyState >= 2 && !el.seeking : el.complete;
-
-function drawPlaced(ctx: CanvasRenderingContext2D, el: InputSource, fit: AspectFit, overscan = 1): void {
-  const source = sourceSize(el);
-  if (!source.width || !source.height) return;
-  const scale = (fit === 'cover'
-    ? Math.max(ctx.canvas.width / source.width, ctx.canvas.height / source.height)
-    : Math.min(ctx.canvas.width / source.width, ctx.canvas.height / source.height)) * overscan;
-  const width = source.width * scale;
-  const height = source.height * scale;
-  ctx.drawImage(el, (ctx.canvas.width - width) / 2, (ctx.canvas.height - height) / 2, width, height);
-}
-
-function drawMediaFrame(
-  ctx: CanvasRenderingContext2D,
-  el: InputSource,
-  fit: AspectFit,
-  item: TimelineItem,
-  backgroundFill: boolean,
-  opacity: number,
-): void {
-  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.save();
-  ctx.globalAlpha = opacity;
-  if (!backgroundFill) {
-    drawPlaced(ctx, el, fit);
-    ctx.restore();
-    return;
-  }
-  const appearance = backgroundFillAppearanceFor(item, ctx.canvas.width, ctx.canvas.height);
-  const filters = item.filters;
-  ctx.save();
-  ctx.filter = backgroundFillFilter(appearance, filters);
-  drawPlaced(ctx, el, 'cover', appearance.overscanScale);
-  ctx.restore();
-  ctx.save();
-  ctx.filter = `brightness(${filters?.brightness ?? 1}) contrast(${filters?.contrast ?? 1}) saturate(${filters?.saturate ?? 1}) blur(${filters?.blur ?? 0}px)`;
-  drawPlaced(ctx, el, 'contain');
-  ctx.restore();
-  ctx.restore();
-}
 
 function MediaSource({ item, trim, fit, elRef, decoder, onVideoFrame }: {
   item: TimelineItem;
@@ -273,6 +231,7 @@ export function GlTransition({ type, direction, L, windowStart, outgoing, incomi
           outgoingSource,
           fit,
           outgoing,
+          absoluteFrame - outgoing.startFrame,
           outgoingBackgroundFill,
           outgoingOpacity,
         );
@@ -281,6 +240,7 @@ export function GlTransition({ type, direction, L, windowStart, outgoing, incomi
           incomingSource,
           fit,
           incoming,
+          absoluteFrame - incoming.startFrame,
           incomingBackgroundFill,
           incomingOpacity,
         );

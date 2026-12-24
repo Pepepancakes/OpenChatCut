@@ -1,5 +1,5 @@
 import { sampleKeyframes } from './keyframes';
-import type { TimelineItem } from './types';
+import type { KeyframeProp, TimelineItem } from './types';
 import { flexCropClipPath, hasFlexCrop } from './flexCrop';
 
 /** Fade multiplier at a Sequence-relative frame. */
@@ -25,6 +25,37 @@ export function clipOpacityAt(item: TimelineItem, frame: number, hidden = false)
   return clipFadeFactor(frame, item.durationInFrames, item.fadeInFrames, item.fadeOutFrames) * visibleOpacity;
 }
 
+export interface ClipTransformValues {
+  /** Percent of the canvas. */
+  x: number;
+  y: number;
+  /** Degrees. */
+  rotation: number;
+  scaleX: number;
+  scaleY: number;
+}
+
+/** Keyframed position/rotation/scale at a clip-local frame, or null when the
+ *  clip has none. Shared by the CSS layers and the canvas-drawn transitions. */
+export function clipTransformAt(item: TimelineItem, frame: number): ClipTransformValues | null {
+  const keyframeValue = (prop: KeyframeProp): number | undefined => {
+    const values = item.keyframes?.[prop];
+    return values?.length ? sampleKeyframes(values, frame) : undefined;
+  };
+  const transform = item.transform;
+  const scale = keyframeValue('scale');
+  const animated = (['x', 'y', 'rotation', 'scale', 'scaleX', 'scaleY'] as const)
+    .some((prop) => item.keyframes?.[prop]?.length);
+  if (!transform && !animated) return null;
+  return {
+    x: keyframeValue('x') ?? transform?.x ?? 0,
+    y: keyframeValue('y') ?? transform?.y ?? 0,
+    rotation: keyframeValue('rotation') ?? transform?.rotation ?? 0,
+    scaleX: keyframeValue('scaleX') ?? transform?.scaleX ?? scale ?? transform?.scale ?? 1,
+    scaleY: keyframeValue('scaleY') ?? transform?.scaleY ?? scale ?? transform?.scale ?? 1,
+  };
+}
+
 export interface ClipAppearance {
   opacity: number;
   borderRadius: number;
@@ -39,28 +70,20 @@ export function appearanceAt(
   hiddenByCaptions: boolean,
   canvas: { width: number; height: number } = { width: 0, height: 0 },
 ): ClipAppearance {
-  const keyframeValue = (prop: import('./types').KeyframeProp): number | undefined => {
-    const values = item.keyframes?.[prop];
-    return values?.length ? sampleKeyframes(values, frame) : undefined;
-  };
   const transform = item.transform;
-  const scale = keyframeValue('scale');
-  const scaleX = keyframeValue('scaleX') ?? transform?.scaleX ?? scale ?? transform?.scale ?? 1;
-  const scaleY = keyframeValue('scaleY') ?? transform?.scaleY ?? scale ?? transform?.scale ?? 1;
-  const hasScale = scale !== undefined || keyframeValue('scaleX') !== undefined || keyframeValue('scaleY') !== undefined
-    || transform?.scale !== undefined || transform?.scaleX !== undefined || transform?.scaleY !== undefined;
-  const hasTransform = transform || keyframeValue('x') !== undefined || keyframeValue('y') !== undefined
-    || keyframeValue('rotation') !== undefined || hasScale;
-  const cssTransform = hasTransform
-    ? `translate(${keyframeValue('x') ?? transform?.x ?? 0}%, ${keyframeValue('y') ?? transform?.y ?? 0}%) rotate(${keyframeValue('rotation') ?? transform?.rotation ?? 0}deg) scale(${scaleX}, ${scaleY})`
+  const values = clipTransformAt(item, frame);
+  const cssTransform = values
+    ? `translate(${values.x}%, ${values.y}%) rotate(${values.rotation}deg) scale(${values.scaleX}, ${values.scaleY})`
     : undefined;
+  const radiusKeyframes = item.keyframes?.borderRadius;
+  const borderRadius = radiusKeyframes?.length ? sampleKeyframes(radiusKeyframes, frame) : transform?.borderRadius ?? 0;
   const crop = transform?.crop;
   const clipPath = hasFlexCrop(crop) ? flexCropClipPath(crop, canvas.width, canvas.height) : undefined;
   const opacity = clipOpacityAt(item, frame, hiddenByCaptions);
   const filters = item.filters;
   return {
     opacity,
-    borderRadius: Math.max(0, keyframeValue('borderRadius') ?? transform?.borderRadius ?? 0),
+    borderRadius: Math.max(0, borderRadius),
     foregroundStyle: {
       transform: cssTransform,
       transformOrigin: '50% 50%',

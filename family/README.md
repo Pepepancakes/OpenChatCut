@@ -20,7 +20,8 @@ automatically; pull from it only on purpose.
 4. **`family-mashup` skill** (`family/skills/family-mashup/`): the recipe for a
    beat-cut family video, including an effects recipe (transitions, slow
    motion, beat pulse) and a neon frame / beat bars / countdown overlay whose
-   code is embedded in the skill file. Copy that folder to `~/.openchatcut/skills/`
+   code is embedded in the skill file. It also mixes in photos, with slow
+   pans and zooms framed around faces. Copy that folder to `~/.openchatcut/skills/`
    (Windows: `%USERPROFILE%\.openchatcut\skills\`) or use the Docker override.
 5. **Skill files load on Windows** (`server/skills-files.ts`): support files
    in a custom skill are keyed with forward slashes, so `references/...`
@@ -31,7 +32,16 @@ automatically; pull from it only on purpose.
 7. **A failed background download no longer stops the server**
    (`server/plugins/network-rejection-guard.ts`): unhandled rejections that are
    only connection failures are logged; anything else still exits as before.
-8. **`docker-compose.family.yml`**: shares one host video folder read-only.
+8. **Photo imports are upright and leave your folder alone**
+   (`server/directory-watch-image-preview.ts`): photos stored sideways (many
+   portrait phone photos) get an upright copy, where before they were stretched
+   on the timeline. That copy, and the reduced copy of photos over 4096 px, go
+   to the app's media folder. Upstream wrote the reduced copy next to the
+   original, where the app then could not find it.
+9. **Transitions keep each clip's zoom and position** (`src/gl/stagedMedia.ts`):
+   upstream drew both clips unzoomed for the length of a transition, so a
+   zoomed photo or a rotated clip jumped to its original size and back.
+10. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 
@@ -52,7 +62,9 @@ Or with Docker, see the header of `docker-compose.family.yml`.
   beyond 127.0.0.1.
 - Leave cloud generation, web, and social-publishing providers unconfigured
   unless you need one; they only work with keys you add.
-- Source videos are imported as copies; originals are not changed.
+- Originals are not changed. Imports point at the file where it is, or at a
+  converted copy in the app's media folder, so do not move or delete a source
+  file while a project uses it.
 
 ## Known gaps (from testing on 21 Dec 2026)
 
@@ -60,6 +72,9 @@ Or with Docker, see the header of `docker-compose.family.yml`.
   H.264 encoder; a batch that exceeds five minutes fails and must be retried
   in smaller batches.
 - Tone-mapping adds time to import; it has not been timed on a GPU machine.
+- HEIC photos do not import from a folder. Convert them to JPG first, or send
+  them with the app's phone upload, which has its own HEIC conversion (not
+  tested here).
 - The Docker override has not been run. The skill has been run end to end by
   the built-in agent; its effects recipe was exercised tool by tool on one
   clip, not as a full agent run.
