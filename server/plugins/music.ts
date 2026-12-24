@@ -12,6 +12,7 @@ import {
   type RegisterGenerationProviderTask,
 } from './generation-jobs.ts';
 import { saveAudioResponse } from './music-media.ts';
+import { aceStepProcess } from './acestep-process.ts';
 import { fetchAceStepResult, generateAceStepMusic } from './music-acestep.ts';
 import { generateAtlasMusic } from './music-atlas.ts';
 import { generateMureka, pickMurekaAudioUrl } from './music-mureka.ts';
@@ -152,25 +153,26 @@ export function musicGenerationPlugin(options: MusicOptions): Plugin {
   return {
     name: 'openchatcut-music-generation',
     configureServer(server) {
+      server.httpServer?.once('close', () => aceStepProcess.stop());
       server.middlewares.use('/generate/music', async (req, res) => {
         if (req.method !== 'POST') { sendJson(res, 405, { error: 'method not allowed — use POST' }); return; }
         try {
           const raw = await readJson(req);
           const input = validateMusicRequest(raw);
           if (input.provider === 'minimax' && !options.minimaxApiKey) {
-            throw new Error('MiniMax is not configured. Set MINIMAX_API_KEY in .env.local or 设置面板.');
+            throw new Error('MiniMax is not configured. Set MINIMAX_API_KEY in .env.local or the Settings panel.');
           }
           if (input.provider === 'mureka' && !options.apiKey) {
-            throw new Error('Mureka is not configured. Set MUREKA_API_KEY in .env.local or 设置面板.');
+            throw new Error('Mureka is not configured. Set MUREKA_API_KEY in .env.local or the Settings panel.');
           }
           if (input.provider === 'atlas' && !options.atlasApiKey) {
-            throw new Error('Atlas Cloud is not configured. Set ATLASCLOUD_API_KEY in .env.local or 设置面板.');
+            throw new Error('Atlas Cloud is not configured. Set ATLASCLOUD_API_KEY in .env.local or the Settings panel.');
           }
           if (input.provider === 'sonilo' && !options.soniloApiKey) {
-            throw new Error('Sonilo is not configured. Set SONILO_API_KEY in .env.local or 设置面板.');
+            throw new Error('Sonilo is not configured. Set SONILO_API_KEY in .env.local or the Settings panel.');
           }
           if (input.provider === 'acestep' && !options.acestepBaseUrl) {
-            throw new Error('ACE-Step is not configured. Set ACESTEP_BASE_URL in .env.local or 设置面板.');
+            throw new Error('ACE-Step is not configured. Set ACESTEP_BASE_URL in .env.local or the Settings panel.');
           }
           // Sonilo has no client-selected model: /v1 routes to the latest server-side.
           const model = input.provider === 'minimax' ? options.minimaxModel

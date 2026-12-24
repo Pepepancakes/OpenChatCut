@@ -6,6 +6,7 @@
 // profile the keystore file itself sits inside the storage root, so reading it
 // would require already knowing the root. It is therefore recorded in a small
 // pointer file at a fixed location that never moves.
+import { DIR_PROBE_TEXT, type DirProbeText } from './dir-probe-text.ts';
 import { existsSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { cp, mkdir, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises';
@@ -98,18 +99,20 @@ export async function writeDataDirPointer(dir: string | null, home: string = hom
 export interface DataDirProbe { ok: boolean; note?: string; error?: string; }
 
 /** Writability probe for the settings "test" action and for save-time validation. */
-export async function checkDataDir(raw: string, currentDir: string): Promise<DataDirProbe> {
-  if (!raw.trim()) return { ok: true, note: `未设置 · 使用默认目录 ${currentDir}` };
+export async function checkDataDir(
+  raw: string, currentDir: string, text: DirProbeText = DIR_PROBE_TEXT.zh,
+): Promise<DataDirProbe> {
+  if (!raw.trim()) return { ok: true, note: text.unset(currentDir) };
   const dir = expandDataDir(raw);
-  if (!dir) return { ok: false, error: '必须是绝对路径（可用 ~/ 开头）' };
+  if (!dir) return { ok: false, error: text.notAbsolute };
   try {
     await mkdir(dir, { recursive: true });
     const probe = join(dir, `.cc-data-probe-${process.pid}`);
     await writeFile(probe, 'ok');
     await unlink(probe);
-    return { ok: true, note: `目录可写 · ${dir}` };
+    return { ok: true, note: text.writable(dir) };
   } catch (err) {
-    return { ok: false, error: `目录不可写 · ${err instanceof Error ? err.message : String(err)}` };
+    return { ok: false, error: text.notWritable(err instanceof Error ? err.message : String(err)) };
   }
 }
 

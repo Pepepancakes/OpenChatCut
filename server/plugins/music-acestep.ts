@@ -1,4 +1,5 @@
 import { isLoopbackAddress } from '../loopback-address.ts';
+import { aceStepProcess, type AceStepProcess } from './acestep-process.ts';
 import { fetchGeneratedResult } from './result-download.ts';
 import type { MusicOptions, ValidMusicRequest } from './music-types.ts';
 
@@ -13,6 +14,7 @@ const POLL_TIMEOUT_MS = 30_000;
 // The first request also downloads and loads the models, which can take a long time.
 const GENERATION_DEADLINE_MS = 60 * 60_000;
 const MAX_CONSECUTIVE_POLL_FAILURES = 5;
+const MAX_CONSECUTIVE_UNKNOWN_POLLS = 3;
 const wait = (milliseconds: number) => new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds));
 
 interface AceStepEnvelope {
@@ -35,6 +37,7 @@ interface AceStepResultItem {
 
 export type AceStepOutcome =
   | { state: 'running' }
+  | { state: 'unknown' }
   | { state: 'failed'; error: string }
   | { state: 'succeeded'; url: string };
 
@@ -80,7 +83,6 @@ export function parseAceStepOutcome(baseUrl: string, payload: unknown, taskId: s
   const tasks = Array.isArray(data) ? data as AceStepTask[] : [];
   const task = tasks.find((candidate) => candidate?.task_id === taskId);
   if (!task) throw new Error('ACE-Step returned an invalid task status');
-  if (task.status !== 1 && task.status !== 2) return { state: 'running' };
   let items: AceStepResultItem[] = [];
   try {
     const parsed: unknown = JSON.parse(task.result ?? '[]');
@@ -88,6 +90,8 @@ export function parseAceStepOutcome(baseUrl: string, payload: unknown, taskId: s
   } catch {
     // Failed tasks can carry plain text instead of JSON; the status still decides.
   }
+  // A restarted server answers an id it no longer knows with status 0 and no items.
+  if (task.status !== 1 && task.status !== 2) return { state: items.length ? 'running' : 'unknown' };
   if (task.status === 2) {
     return { state: 'failed', error: items.find((item) => item?.error)?.error || 'ACE-Step music generation failed' };
   }
@@ -108,7 +112,7 @@ async function aceStepPost(baseUrl: string, path: string, body: unknown, timeout
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`ACE-Step is not reachable at ${baseUrl}. Start its API server, then try again. (${reason})`);
+    throw new Error(`ACE-Step is set up but not running at ${baseUrl}. Start it, wait about a minute for its models to load, then try again. (${reason})`);
   }
   const payload = await response.json().catch(() => null) as AceStepEnvelope | null;
   if (!response.ok || !payload || payload.error) {
@@ -122,6 +126,7 @@ async function awaitAceStepTask(baseUrl: string, taskId: string): Promise<string
   const deadline = Date.now() + GENERATION_DEADLINE_MS;
   let delayMs = 1_000;
   let failures = 0;
+  let unknown = 0;
   while (Date.now() < deadline) {
     let payload: unknown;
     try {
@@ -134,6 +139,10 @@ async function awaitAceStepTask(baseUrl: string, taskId: string): Promise<string
     if (payload) {
       const outcome = parseAceStepOutcome(baseUrl, payload, taskId);
       if (outcome.state === 'succeeded') return outcome.url;
+      unknown = outcome.state === 'unknown' ? unknown + 1 : 0;
+      if (unknown >= MAX_CONSECUTIVE_UNKNOWN_POLLS) {
+        throw new Error('ACE-Step was restarted before this track was finished. Ask for it again.');
+      }
       if (outcome.state === 'failed') throw new Error(outcome.error);
     }
     await wait(delayMs);
@@ -147,8 +156,18 @@ export async function generateAceStepMusic(
   input: ValidMusicRequest,
   onTaskAccepted: (taskId: string) => Promise<void>,
   existingTaskId?: string,
+  server: AceStepProcess = aceStepProcess,
 ): Promise<string[]> {
   const baseUrl = aceStepBaseUrl(options.acestepBaseUrl);
+  return server.use(baseUrl, () => submitAndAwait(baseUrl, input, onTaskAccepted, existingTaskId));
+}
+
+async function submitAndAwait(
+  baseUrl: string,
+  input: ValidMusicRequest,
+  onTaskAccepted: (taskId: string) => Promise<void>,
+  existingTaskId?: string,
+): Promise<string[]> {
   let taskId = existingTaskId;
   if (!taskId) {
     const payload = await aceStepPost(baseUrl, '/release_task', aceStepRequestBody(input), SUBMIT_TIMEOUT_MS);
@@ -161,9 +180,14 @@ export async function generateAceStepMusic(
 }
 
 /** The shared downloader blocks private addresses; this one allows only the local ACE-Step server. */
-export function fetchAceStepResult(options: MusicOptions, url: string): Promise<Response> {
-  const target = resultUrl(aceStepBaseUrl(options.acestepBaseUrl), url);
-  return fetchGeneratedResult(target, 'audio', {
+export function fetchAceStepResult(
+  options: MusicOptions,
+  url: string,
+  server: AceStepProcess = aceStepProcess,
+): Promise<Response> {
+  const baseUrl = aceStepBaseUrl(options.acestepBaseUrl);
+  const target = resultUrl(baseUrl, url);
+  return server.use(baseUrl, () => fetchGeneratedResult(target, 'audio', {
     fetchImpl: (address, init) => fetch(address, { ...init, redirect: 'error' }),
-  });
+  }));
 }
