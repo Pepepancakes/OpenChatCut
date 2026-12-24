@@ -107,7 +107,7 @@ function slugify(name: string): string {
 
 /** Assemble a custom FxDef (unique id, inline frag, attribute schema). Pure function, measurable.*/
 export function buildCustomFxDef(name: string, frag: string, rawProps?: RawProp[]): FxDef {
-  const display = name.trim() || '自定义着色器';
+  const display = name.trim() || 'Custom shader';
   return {
     id: `custom:fx-${slugify(display)}-${shortId()}`,
     name: display,
@@ -140,7 +140,7 @@ export function validateTransitionShaderSource(glsl: string): string | null {
 
 /** Assemble a custom transition def (unique custom:tr-* id, inline frag, attribute schema). Pure function, measurable.*/
 export function buildCustomTransitionDef(name: string, frag: string, rawProps?: RawProp[]): CustomTransitionDef {
-  const display = name.trim() || '自定义转场';
+  const display = name.trim() || 'Custom transition';
   return {
     id: `custom:tr-${slugify(display)}-${shortId()}`,
     label: display,
@@ -235,7 +235,7 @@ Rules (MUST follow exactly):
 /** When name is omitted, a short display name is derived from prompt ("Defaults to a name derived from the prompt").*/
 export function deriveShaderName(prompt: string): string {
   const flat = prompt.replace(/\s+/g, ' ').trim();
-  return (flat.length > 48 ? flat.slice(0, 48).trimEnd() : flat) || '自定义着色器';
+  return (flat.length > 48 ? flat.slice(0, 48).trimEnd() : flat) || 'Custom shader';
 }
 
 /** Verify and normalize the core parameters of submit_shader. Pure functions, testable; error messages are agent-oriented.*/

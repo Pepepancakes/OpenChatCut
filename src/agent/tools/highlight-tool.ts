@@ -136,7 +136,7 @@ export function validateHighlights(
         let e2 = ei;
         while (e2 > si && (opts.words[e2].end - startMs) > opts.maxMs) e2 -= 1;
         if ((opts.words[e2].end - startMs) < (opts.minMs ?? 0)) continue;
-        const title = typeof o.title === 'string' && o.title.trim() ? o.title.trim() : `精彩片段 ${cleaned.length + 1}`;
+        const title = typeof o.title === 'string' && o.title.trim() ? o.title.trim() : `Highlight ${cleaned.length + 1}`;
         cleaned.push({
           startWordIndex: si,
           endWordIndex: e2,
@@ -146,7 +146,7 @@ export function validateHighlights(
         continue;
       }
     }
-    const title = typeof o.title === 'string' && o.title.trim() ? o.title.trim() : `精彩片段 ${cleaned.length + 1}`;
+    const title = typeof o.title === 'string' && o.title.trim() ? o.title.trim() : `Highlight ${cleaned.length + 1}`;
     cleaned.push({ startWordIndex: si, endWordIndex: ei, title, reason: typeof o.reason === 'string' ? o.reason : undefined });
   }
   cleaned.sort((a, b) => a.startWordIndex - b.startWordIndex || a.endWordIndex - b.endWordIndex);
@@ -188,7 +188,7 @@ export function heuristicHighlights(
       const score = (text.length / (dur / 1000))
         + ( /[?!？！]/.test(text) ? 8 : 0)
         + ( /\d/.test(text) ? 4 : 0);
-      const title = text.replace(/\s+/g, ' ').trim().slice(0, 24) || `片段 ${candidates.length + 1}`;
+      const title = text.replace(/\s+/g, ' ').trim().slice(0, 24) || `Clip ${candidates.length + 1}`;
       candidates.push({
         startWordIndex: i,
         endWordIndex: j,

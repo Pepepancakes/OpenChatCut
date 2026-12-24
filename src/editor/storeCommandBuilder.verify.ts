@@ -58,4 +58,18 @@ for (const overwrite of [false, true]) {
   assert.equal(item.height, 1920, 'text box height defaults to the canvas height');
 }
 
+// Unnamed content is saved with English names, including the starter text.
+{
+  let history = { past: [] as ProjectDoc[], present: project('video'), future: [] as ProjectDoc[] };
+  const commands = buildCommands((action) => { history = historyReduce(history, action); }, () => history.present);
+  commands.addTextClip({});
+  const text = history.present.timelines[0].items.find((item) => item.kind === 'text');
+  assert.equal(text?.name, 'Text');
+  assert.equal(text?.props?.text, 'Double-click to edit');
+  commands.createTimeline();
+  assert.equal(history.present.timelines.at(-1)?.name, 'Sequence 2');
+  commands.duplicateTimeline('timeline');
+  assert.ok(history.present.timelines.some((entry) => entry.name === 'test copy'));
+}
+
 console.log('storeCommandBuilder.verify: overwrite and normal placement retain tracks, order, assets, and single-step undo');
