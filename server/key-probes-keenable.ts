@@ -3,6 +3,7 @@
 // answers with only the app-identifier header, so the test passes with no key.
 // An optional KEENABLE_API_KEY switches to the authenticated path and only lifts
 // the anonymous rate limits.
+import { localized } from './ui-locale.ts';
 import { proxyDispatcher } from './outbound-proxy.ts';
 import { PROBE_TIMEOUT_MS } from './key-probe-local.ts';
 
@@ -24,5 +25,5 @@ export const keenableProbe = {
       body: JSON.stringify({ query: 'OpenChatCut connection test', max_results: 1 }),
     } as RequestInit);
   },
-  okText: () => '连接成功 · 搜索可用',
+  okText: () => localized({ zh: '连接成功 · 搜索可用', en: 'Connected · Search is available' }),
 };

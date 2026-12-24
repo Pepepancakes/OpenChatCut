@@ -1,3 +1,5 @@
+import { localized } from '../ui-locale.ts';
+import { DIR_PROBE_TEXT } from '../dir-probe-text.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { Plugin } from 'vite';
@@ -152,7 +154,7 @@ async function applyDataDirChange(
   if (isIsolatedDevProfile(profile)) {
     throw new Error('storage directory cannot be changed while an isolated development profile is active');
   }
-  const checked = await checkDataDir(raw, defaultRootDir(profile));
+  const checked = await checkDataDir(raw, defaultRootDir(profile), localized(DIR_PROBE_TEXT));
   if (!checked.ok) throw new Error(checked.error ?? 'invalid storage directory');
   const target = expandDataDir(raw);
   // Clearing the field is a relocation too: it sends the next launch back to the
