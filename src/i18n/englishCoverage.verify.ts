@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CREATIVE_SKILL_METADATA } from '../agent/skills/skills-catalog';
 import { ensureLocaleDict, setLocale, t } from './locale';
 
 setLocale('en');
@@ -71,6 +72,15 @@ for (const file of files) {
       if (english === key || CJK.test(english)) missing.set(key, file.slice(root.length));
     }
   }
+}
+
+// Catalog text reaches t() through a variable, so the call scan above cannot see it.
+for (const { summary } of CREATIVE_SKILL_METADATA) {
+  if (CJK.test(t(summary))) missing.set(summary, 'agent/skills/skills-catalog.ts');
+}
+const effects = readFileSync(join(root, 'gl/fx/shaderEffects.ts'), 'utf8');
+for (const [, key] of effects.matchAll(/\b(?:name|desc|label): '([^']*)'/g)) {
+  if (CJK.test(t(key!))) missing.set(key!, 'gl/fx/shaderEffects.ts');
 }
 
 assert.deepEqual(
