@@ -50,7 +50,16 @@ automatically; pull from it only on purpose.
    counterpart to the mashup, for holiday, trip and year-in-review videos: long
    shots, dissolves, gentle photo moves, chapter titles, and real sounds let
    through the music. Install it the same way as `family-mashup`.
-12. **`docker-compose.family.yml`**: shares one host video folder read-only.
+12. **Best moments finder** (`family/skills/family-best-moments/`): goes through a
+   folder, lays the best moments out as a playable shortlist, and waits for a yes
+   before anything is edited. `family-mashup` and `family-montage` use the approved
+   shortlist. Install it the same way. It relies on a new agent tool, `scan_footage`
+   (`src/footage/`, `server/plugins/footage-scan.ts`), which measures sharpness,
+   movement, light and loudness and looks for faces. The scan runs on this
+   computer; as with any edit, the AI model you use still sees the frames it
+   checks. For external agents, organizing the media list
+   (`manage_media_pool`) is now part of the draft being edited, not a separate live change.
+13. **`docker-compose.family.yml`**: shares one host video folder read-only.
 
 ## Running it
 

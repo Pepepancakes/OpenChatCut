@@ -25,6 +25,7 @@ import { assemblyAiUploadPlugin } from "./assemblyai-upload.ts";
 import { transcriptionPlugin } from "./transcription.ts";
 import { extractFramesPlugin } from "./extract-frames.ts";
 import { sceneDetectionPlugin } from "./scene-detection.ts";
+import { footageScanPlugin } from "./footage-scan.ts";
 import { objectTrackingPlugin } from "./object-tracking.ts";
 import { autoGradePlugin } from "./auto-grade.ts";
 import { mediaPreviewPlugin } from "./media-preview.ts";
@@ -108,6 +109,7 @@ export function serverPlugins(options: { projectStoreHttp?: boolean; confirmSkil
     transcriptionPlugin(transcriptionOptions()),
     extractFramesPlugin(),
     sceneDetectionPlugin(),
+    footageScanPlugin(),
     objectTrackingPlugin(),
     autoGradePlugin(),
     mediaPreviewPlugin(),

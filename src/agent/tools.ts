@@ -8,6 +8,7 @@ import { TRANSCRIPT_TOOL_NAMES, TRANSCRIPT_TOOL_SCHEMAS } from './tools/schemas/
 import { TIMELINE_TOOL_NAMES, TIMELINE_TOOL_SCHEMAS } from './tools/schemas/timeline-tools';
 import { SCRIPT_TOOL_NAMES, SCRIPT_TOOL_SCHEMAS } from './tools/schemas/script-tools';
 import { FRAMES_TOOL_NAMES, FRAMES_TOOL_SCHEMAS } from './tools/schemas/frames-tool';
+import { FOOTAGE_TOOL_NAMES, FOOTAGE_TOOL_SCHEMAS } from './tools/schemas/footage-tools';
 import { SCENE_DETECTION_TOOL_NAMES, SCENE_DETECTION_TOOL_SCHEMAS } from './tools/schemas/scene-detection-tools';
 import { GENERATE_TOOL_NAMES, GENERATE_TOOL_SCHEMAS } from './tools/generate-schemas';
 import { EFFECT_TOOL_NAMES, EFFECT_TOOL_SCHEMAS } from './tools/schemas/effect-tools';
@@ -113,6 +114,7 @@ export const TOOL_SCHEMAS: AgentToolSchema[] = [
   ...FRAMES_TOOL_SCHEMAS,
   // Local FFmpeg scene detection: report cut points or atomically generate markers and batch cuts.
   ...SCENE_DETECTION_TOOL_SCHEMAS,
+  ...FOOTAGE_TOOL_SCHEMAS,
   // AI generation tools from generate-tools.ts: submit_image/video/voice/music/sound.
   // track_progress also accepts target=transcription for upload-and-transcribe readiness.
   ...withProgressTargets(GENERATE_TOOL_SCHEMAS),
@@ -257,6 +259,7 @@ const EXECUTOR_GROUPS: ReadonlyArray<readonly [ReadonlySet<string>, ToolExecutor
     }
     return (await import('./tools/frames-tool')).execFramesTool(name, args, ctx);
   }],
+  [FOOTAGE_TOOL_NAMES, async () => (await import('./tools/footage-tools')).execFootageTool],
   [SCENE_DETECTION_TOOL_NAMES, async () => (await import('./tools/scene-detection-tools')).execSceneDetectionTool],
   [GENERATE_TOOL_NAMES, async () => (await import('./tools/generate-tools')).execGenerateTool],
   [LIBRARY_TOOL_NAMES, async () => (await import('./tools/library-tools')).execLibraryTool],
