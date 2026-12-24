@@ -179,7 +179,7 @@ different values; see *On drops* under *Photos*.
 **Colour split.** `builtin:fx-rgb-split` (`type: effect`, `targetItemId`) on the
 shots in the one-beat run, and nowhere else.
 
-**Overlay: neon frame, beat bars, countdown.** The code and its editable
+**Overlay: neon frame, music bars, countdown.** The code and its editable
 properties are in the *Overlay source* appendix at the end of this file. It is
 a transparent 1080x1920 motion graphic. Use it as written; do not rewrite it.
 
@@ -194,7 +194,16 @@ a transparent 1080x1920 motion graphic. Use it as written; do not rewrite it.
 3. Create a video track above the footage (`edit_track`, `action: create`,
    `json` as a string: `"{\"trackType\":\"video\"}"`), then place the asset
    there from frame 0 (`type: motion-graphic`).
-4. For a different canvas shape, change the width and height and check the
+4. Call `sync_graphic_to_music` with `graphicItemId` = the placed overlay and
+   `musicItemIds` = every clip of the song. The bars then follow the sound, bass
+   on the left and treble on the right. Do this last: **call it again** whenever
+   the music or the overlay is moved, trimmed, or changed in volume, or the bars
+   will be out of step. Without it they only pulse on the beat at random heights.
+   To check it, render one frame on a loud beat and one in a quiet part; the
+   bars must differ clearly.
+   The tool refuses an overlay made from an older version of this source; create
+   a new one, copy the old one's property values, and replace it.
+5. For a different canvas shape, change the width and height and check the
    result; the layout is percentage-based but was only tested at 9:16.
 
 The countdown digits sit in the top of the frame. Use a calm shot under them
@@ -217,7 +226,7 @@ Fonts for the countdown font; pick a bundled family with `search_fonts`.
 - Which clips and photos were left out and why.
 - Any assumption made (canvas shape, title text, music choice).
 - What was checked on stills versus what only they can judge (pacing, whether
-  the music fits).
+  the music fits, whether the overlay bars feel in time).
 
 ## Common corrections and what they mean
 
@@ -283,12 +292,24 @@ const Component = ({ item }) => {
   ];
   const cornerNodes = corners.map((style, index) => <div key={"corner-" + index} style={style} />);
 
-  const barCount = 24;
+  // musicLevels is written by sync_graphic_to_music: "v1:bands:rate:" and then one
+  // character per band and step, bass first. Without it the bars pulse on the beat.
+  const levelChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const levelParts = String(props.musicLevels || "").split(":");
+  const hasLevels = levelParts.length === 4 && levelParts[0] === "v1";
+  const levelRate = hasLevels ? Number(levelParts[2]) : 0;
+  const levelData = hasLevels ? levelParts[3] : "";
+  const barCount = hasLevels ? Number(levelParts[1]) : 24;
+  const levelPosition = (frame / fps) * levelRate;
+  const levelStep = Math.floor(levelPosition + 0.001);
+  const levelBlend = Math.max(0, levelPosition - levelStep);
+  const levelAt = (step, k) => Math.max(0, levelChars.indexOf(levelData.charAt(step * barCount + k) || "A")) / 63;
+
   const barNodes = [];
   for (let k = 0; k < barCount; k += 1) {
-    const level = 0.25 + 0.75 * random("bar-" + beatIndex + "-" + k);
-    const lowBias = 1 - 0.45 * (k / (barCount - 1));
-    const barHeight = 14 + 210 * level * lowBias * (0.3 + 0.7 * pulse);
+    const beatLevel = (0.25 + 0.75 * random("bar-" + beatIndex + "-" + k)) * (1 - 0.45 * (k / (barCount - 1))) * (0.3 + 0.7 * pulse);
+    const musicLevel = levelAt(levelStep, k) * (1 - levelBlend) + levelAt(levelStep + 1, k) * levelBlend;
+    const barHeight = 14 + 210 * (hasLevels ? musicLevel : beatLevel);
     const mix = k / (barCount - 1);
     const barColor = interpolateColors(mix, [0, 1], [accentColor, secondaryColor]);
     const barStyle = {
@@ -353,7 +374,7 @@ const Component = ({ item }) => {
   { "key": "beatOffsetSeconds", "label": "First beat at (seconds)", "type": "number", "defaultValue": 0 },
   { "key": "accentColor", "label": "Accent colour", "type": "color", "defaultValue": "#00E5FF" },
   { "key": "secondaryColor", "label": "Second colour", "type": "color", "defaultValue": "#FF2BD6" },
-  { "key": "showBars", "label": "Show beat bars", "type": "boolean", "defaultValue": true },
+  { "key": "showBars", "label": "Show music bars", "type": "boolean", "defaultValue": true },
   { "key": "countdownAtSeconds", "label": "3-2-1 countdown starts at (seconds, -1 = off)", "type": "number", "defaultValue": -1 },
   { "key": "fontFamily", "label": "Countdown font", "type": "font", "defaultValue": "Anton" }
 ]

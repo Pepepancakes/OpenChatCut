@@ -1,3 +1,4 @@
+import { propsWithoutMusicLevels } from '../../audio/musicLevels';
 import type { AgentContext } from '../context';
 import {
   ASPECT_PRESETS,
@@ -40,7 +41,7 @@ function readTimeline(ctx: AgentContext): unknown {
     })),
     items: state.items.map((item) => ({
       ...projectTimelineItem(item, state, ctx.getDoc().assets),
-      props: item.props,
+      props: propsWithoutMusicLevels(item.props),
       zoom: item.zoom ?? null,
       effects: (item.effects ?? []).map((effect) => ({
         effectId: effect.id,

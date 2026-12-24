@@ -1,4 +1,5 @@
 // Compact, reconstructable timeline differences returned after mutating agent tools.
+import { propsWithoutMusicLevels } from '../audio/musicLevels';
 import { timelineTrackIds, trackAlias } from '../editor/types';
 import type {
   FlexCrop,
@@ -119,7 +120,7 @@ function valuesEqual(left: unknown, right: unknown): boolean {
 }
 
 function snapshotItemFields(item: TimelineItem): TimelineItemChangeValueMap {
-  const { text = null, opacity = null, ...otherProps } = item.props ?? {};
+  const { text = null, opacity = null, ...otherProps } = propsWithoutMusicLevels(item.props) ?? {};
   const { crop = null, ...otherTransform } = item.transform ?? {};
   return {
     name: item.name,

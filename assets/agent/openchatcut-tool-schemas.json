@@ -5380,6 +5380,31 @@
       }
     },
     {
+      "name": "sync_graphic_to_music",
+      "description": "Make a motion graphic's bars follow the actual sound of the music, on-device (no model, no network). Measures how loud 24 frequency bands (bass to treble) are throughout the graphic and stores the result in its musicLevels property. Only works on a motion graphic whose code reads item.props.musicLevels, such as the family-mashup overlay. Place both the graphic and the music on the timeline first. The measurement follows each music clip's position, trim, speed, volume and fades, so call this again after changing any of those or moving the graphic. Never write musicLevels by hand.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "graphicItemId": {
+            "type": "string",
+            "description": "Timeline motion-graphic clip id (prefix ok)."
+          },
+          "musicItemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Timeline audio or video clip ids (prefix ok) to listen to. Pass every piece if the song is cut into several clips."
+          }
+        },
+        "required": [
+          "graphicItemId",
+          "musicItemIds"
+        ]
+      }
+    },
+    {
       "name": "analyze_music",
       "description": "Run the installed on-device Beat This + CLAP models for a media-pool asset or timeline clip and wait for completion. Returns compact BPM, meter, confidence, tags, sections, and bounded beat/downbeat points; embeddings are never exposed. Reuses a valid cache by default; set force to recompute. This tool never downloads model packs or edits the timeline.",
       "input_schema": {
