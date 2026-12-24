@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import { MAX_CONTINUATION_MESSAGE_LENGTH } from '../../shared/agent-continuation';
 import { resolveAgentReferences } from './context';
 import type { AgentSendOptions } from './useAgentRun';
@@ -36,13 +37,13 @@ function discardOversizedPending(environment: ServerRunSendEnvironment, stored: 
     content: stored.content?.endsWith(suffix) ? stored.content.slice(0, -suffix.length) : stored.content,
     assistantText: pending.previousAssistantText,
   };
-  if (!patchStoredServerRun(environment.projectId, update)) throw new Error('无法更新上次未发送的继续指令。');
+  if (!patchStoredServerRun(environment.projectId, update)) throw new Error(t('无法更新上次未发送的继续指令。'));
   environment.updateMessages((messages) => {
     const index = messages.findIndex((message) => message.role === 'user' && message.continuationId === pending.id);
     if (index < 0) return messages;
     const next = messages[index + 1];
     const end = next?.role === 'assistant' && !next.text ? index + 2 : index + 1;
-    return [...messages.slice(0, index), { role: 'note', text: `上次继续指令过长，尚未发送：\n${pending.text}` }, ...messages.slice(end)];
+    return [...messages.slice(0, index), { role: 'note', text: t('上次继续指令过长，尚未发送：\n{text}', { text: pending.text }) }, ...messages.slice(end)];
   });
   return { ...stored, ...update };
 }
@@ -50,13 +51,13 @@ function discardOversizedPending(environment: ServerRunSendEnvironment, stored: 
 function continuationToSend(environment: ServerRunSendEnvironment, stored: StoredServerRun,
   text: string, options: AgentSendOptions): StoredContinuation | null {
   if (stored.pendingContinuation) {
-    if (stored.pendingContinuation.text !== text) throw new Error('上一条继续指令尚未确认，请重发该指令，或刷新核对后再发送新消息。');
+    if (stored.pendingContinuation.text !== text) throw new Error(t('上一条继续指令尚未确认，请重发该指令，或刷新核对后再发送新消息。'));
     return stored.pendingContinuation;
   }
   const entries = resolveAgentReferences(environment.refs.context.current, options.references ?? []);
   const message = entries.length ? `${text}\n\n${JSON.stringify({ type: 'chat_context_entry', entries })}` : text;
   if (message.length > MAX_CONTINUATION_MESSAGE_LENGTH) {
-    retainUnsentInstruction(environment, text, `继续指令（含引用）超过 ${MAX_CONTINUATION_MESSAGE_LENGTH} 字符，请缩短文字或减少引用后重发。`);
+    retainUnsentInstruction(environment, text, t('继续指令（含引用）超过 {max} 字符，请缩短文字或减少引用后重发。', { max: MAX_CONTINUATION_MESSAGE_LENGTH }));
     return null;
   }
   return { id: crypto.randomUUID(), text, message, previousAssistantText: stored.assistantText ?? '' };
@@ -73,7 +74,7 @@ async function postContinuation(environment: ServerRunSendEnvironment, stored: S
   });
   if (response.status !== 202 && response.status !== 200) {
     const body = await response.json().catch(() => ({})) as { error?: string };
-    throw new Error(`继续任务尚未获准：${body.error ?? `HTTP ${response.status}`}`);
+    throw new Error(t('继续任务尚未获准：{detail}', { detail: body.error ?? `HTTP ${response.status}` }));
   }
   const body = await response.json() as { continuationId?: string };
   if (readStoredServerRun(environment.projectId)?.runId !== stored.runId) return;
@@ -85,7 +86,7 @@ async function postContinuation(environment: ServerRunSendEnvironment, stored: S
 
 function retainUnsentInstruction(environment: ServerRunSendEnvironment, text: string, reason: string): void {
   environment.appendMessage({ role: 'note',
-    text: `${reason}\n本次消息尚未发送，已保留原文，可复制并在恢复后重新发送：\n${text}` });
+    text: t('{reason}\n本次消息尚未发送，已保留原文，可复制并在恢复后重新发送：\n{text}', { reason, text }) });
 }
 
 /** Returns true whenever the old run owns this send, including unresolved evidence. */
@@ -97,7 +98,7 @@ export async function continuePausedServerRun(environment: ServerRunSendEnvironm
   // composer therefore submits here, so retain the instruction instead of
   // letting submit clear it without a trace (#274).
   if (environment.refs.frozenRun?.current === stored.runId) {
-    retainUnsentInstruction(environment, text, '该任务正在等待核对，消息尚未发送。');
+    retainUnsentInstruction(environment, text, t('该任务正在等待核对，消息尚未发送。'));
     return true;
   }
   if (environment.refs.running.current) return true;
@@ -116,7 +117,7 @@ export async function continuePausedServerRun(environment: ServerRunSendEnvironm
       stored = readStoredServerRun(projectId)!;
       pendingAccepted = false;
     } else if (pendingAccepted && stored.pendingContinuation?.text !== text.trim()) {
-      retainUnsentInstruction(environment, text, '上一条继续指令已确认，正在恢复任务。');
+      retainUnsentInstruction(environment, text, t('上一条继续指令已确认，正在恢复任务。'));
       environment.scheduleRecovery(stored.runId);
       return true;
     }
@@ -124,14 +125,14 @@ export async function continuePausedServerRun(environment: ServerRunSendEnvironm
       refs.running.current = false;
       if (stored.paused || (metadata.recovery && metadata.recovery.state !== 'finalized')) {
         patchStoredServerRun(projectId, { paused: false });
-        retainUnsentInstruction(environment, text, '正在核对并恢复上次任务的状态。');
+        retainUnsentInstruction(environment, text, t('正在核对并恢复上次任务的状态。'));
         environment.scheduleRecovery(stored.runId);
         return true;
       }
       return false;
     }
     owned = await acquireServerRunOwnership(projectId, stored.runId);
-    if (!owned) throw new Error('服务端任务已由另一个页面接管，本页不会重复执行。');
+    if (!owned) throw new Error(t('服务端任务已由另一个页面接管，本页不会重复执行。'));
     refs.runId.current = stored.runId;
     refs.runProject.current = projectId;
     refs.capability.current = stored.capability ?? null;
@@ -157,7 +158,7 @@ export async function continuePausedServerRun(environment: ServerRunSendEnvironm
       references: stored.references ?? [], baseDoc: refs.context.current.getDoc(), resumed: true,
       durableTools: metadata.recovery?.tools ?? [] });
     if (!active()) return true;
-    if (recovery?.blocked) throw new Error('上次编辑仍无法核对，请重新核对或结束任务。');
+    if (recovery?.blocked) throw new Error(t('上次编辑仍无法核对，请重新核对或结束任务。'));
     const activation = restoreServerRunToolActivation(stored.askOnly === true, stored.activeToolNames);
     if (!activation) throw new Error('Stored server run has an invalid active tool set.');
     if (pending && !stored.pendingContinuation && !patchStoredServerRun(projectId, {
@@ -192,7 +193,7 @@ export async function continuePausedServerRun(environment: ServerRunSendEnvironm
     environment.toolExecutor.stop();
     if (readStoredServerRun(projectId)?.runId === stored.runId) patchStoredServerRun(projectId, { paused: true });
     environment.appendMessage({ role: 'error', paused: true,
-      text: `${error instanceof Error ? error.message : String(error)}\n${PAUSED_RUN_NOTICE}` });
+      text: `${error instanceof Error ? error.message : String(error)}\n${t(PAUSED_RUN_NOTICE)}` });
     return true;
   } finally {
     if (!started) {

@@ -1,3 +1,4 @@
+import { t } from '../../i18n/locale';
 import {
   ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output,
   QUALITY_HIGH, UrlSource, VideoSampleSink, type VideoSample,
@@ -149,7 +150,7 @@ export async function renderScreen(
               const at = sample.timestamp.toFixed(2)
               const which = error.corner || "–"
               throw new Error(zh
-                ? `第 ${at} 秒跟踪丢失（角点 ${which}）。选择纹理清晰的四角，或分割片段重试。`
+                ? t('第 {at} 秒跟踪丢失（角点 {which}）。选择纹理清晰的四角，或分割片段重试。', { at, which })
                 : `Tracking lost at ${at}s (corner ${which}). Pick detailed corners or split the clip.`)
             }
             const frame = pixels(camera)

@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale';
 import type { ProjectDoc } from '../editor/types';
 import { replayActions, type DraftEngine } from '../editor/store';
 import { saveProject } from '../persist/projectStore';
@@ -87,7 +88,7 @@ export async function commitPersistentOperations(
   await turn.persistentSnapshot;
   if (turn.abortController.signal.aborted) return false;
   if (turn.persistentSaveError) {
-    showRunError(turn, '无法创建修改前版本，Agent 改动未应用。请检查本地存储后重试。');
+    showRunError(turn, t('无法创建修改前版本，Agent 改动未应用。请检查本地存储后重试。'));
     return false;
   }
   turn.state.llmProviderRef.current = PROVIDER;
@@ -139,14 +140,14 @@ async function landOperations(
     if (afterDoc === currentDoc) return currentDoc;
     const saved = await persist(turn.projectId, afterDoc).catch(() => null);
     if (!saved?.saved) {
-      showRunError(turn, '无法保存工程，Agent 改动未应用。请检查本地存储后重试。');
+      showRunError(turn, t('无法保存工程，Agent 改动未应用。请检查本地存储后重试。'));
       return null;
     }
     const liveDoc = turn.state.ctxRef.current.getDoc();
     if (turn.abortController.signal.aborted || liveDoc !== currentDoc) {
       const restored = await persist(turn.projectId, liveDoc).catch(() => null);
       if (turn.abortController.signal.aborted) {
-        if (!restored?.saved) showRunError(turn, 'Agent 已停止，但无法恢复工程存储。请重新打开工程并检查内容。');
+        if (!restored?.saved) showRunError(turn, t('Agent 已停止，但无法恢复工程存储。请重新打开工程并检查内容。'));
         return null;
       }
       continue;
@@ -155,7 +156,7 @@ async function landOperations(
     recordRunSession(turn, operations, currentDoc, afterDoc);
     return afterDoc;
   }
-  showRunError(turn, '保存期间工程持续发生其他修改，Agent 改动暂未应用；请稍后重试。');
+  showRunError(turn, t('保存期间工程持续发生其他修改，Agent 改动暂未应用；请稍后重试。'));
   return null;
 }
 
@@ -211,7 +212,7 @@ export async function createPendingProposal(
     return null;
   }
   if (turn.draftInvalidated) {
-    showRunError(turn, '生成期间工程发生了其他修改；素材已保存到媒体池，请重新发送落轨请求。');
+    showRunError(turn, t('生成期间工程发生了其他修改；素材已保存到媒体池，请重新发送落轨请求。'));
     return null;
   }
   if (!turn.runId) return null;
