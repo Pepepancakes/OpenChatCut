@@ -86,9 +86,14 @@ finder.
 
 - `manage_timelines` with `list` finds it; read it with `read_project` (`view:
   timeline`, its `timelineId`) and `manage_markers` (`list`, same `timelineId`).
+  The last section of `family-best-moments` has the details.
 - One clip per pick. `srcInFrame` and `durationInFrames` are the part to use, in
-  project frames. Its marker is on the peak of the action, with the note
-  `rating | kind | reason | sound`; 5 is best.
+  project frames. Its marker, matched by `itemId`, carries the note
+  `rating | kind | what happens | sound | peak`. 5 is best. The last part is a time
+  in the original video (`peak 12.4s`) or the main face in a photo
+  (`face 0.42,0.37`), which is the `fx, fy` that the photo framing needs.
+- A marker whose clip is gone is a pick the user turned down. Do not use it.
+- `check sound` means nobody has listened yet. Ask before letting it through.
 - It holds no dates. Match each pick's file name to the listing below. If two
   files share a name, compare the pictures.
 - If only `Shortlist - to review` exists, the user has not said yes yet. Ask them
