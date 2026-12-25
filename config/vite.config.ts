@@ -20,6 +20,19 @@ export function applyAuthoritativeLocalProvider(
   if (fileProvider !== undefined) env.LLM_PROVIDER = fileProvider.trim();
 }
 
+/** The launcher captured the profile's settings when it started this process. Vite
+ * re-runs this config inside the same process whenever a server file changes, so
+ * read the file again: otherwise every setting saved since launch is lost. */
+export function isolatedProfileEnv(
+  inherited: NodeJS.ProcessEnv,
+  settingsText: string,
+): Record<string, string> {
+  const env = Object.fromEntries(
+    Object.entries(inherited).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+  return { ...env, ...parseEnvText(settingsText, true) };
+}
+
 // User/runtime media (public/media/uploads) and on-device models
 // (public/media/asr-models) are served at runtime by the upload middleware and
 // media-dir resolvers, NEVER from the static `dist/` build output — Vite copies
@@ -87,11 +100,9 @@ function serveOrtWasmLoader(): Plugin {
 export default defineConfig(({ mode }) => {
   const profile = runtimeProfile();
   // The first isolated start may bootstrap from checkout env. Once profile settings
-  // exist, only the wrapper-merged process env is authoritative for that profile.
+  // exist, only they and the inherited process env are authoritative for that profile.
   const env = profile.mode === 'isolated-dev' && existsSync(profile.keystorePath)
-    ? Object.fromEntries(
-      Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
-    )
+    ? isolatedProfileEnv(process.env, readFileSync(profile.keystorePath, 'utf8'))
     : loadEnv(mode, process.cwd(), '');
   // Keep the default checkout's explicit .env.local provider authoritative over
   // unrelated host-shell values; isolated profiles remain wrapper-controlled.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { applyAuthoritativeLocalProvider } from './vite.config.ts';
+import { applyAuthoritativeLocalProvider, isolatedProfileEnv } from './vite.config.ts';
 
 const inherited = { LLM_PROVIDER: 'openai' };
 applyAuthoritativeLocalProvider(
@@ -27,5 +27,15 @@ assert.equal(
 );
 
 assert.equal(absent.LLM_PROVIDER, 'gemini', 'an absent local provider preserves inherited selection');
+
+// The launcher's environment is a snapshot; settings saved since then must survive a config reload.
+assert.deepEqual(
+  isolatedProfileEnv(
+    { PATH: '/bin', UNSET: undefined, ACESTEP_BASE_URL: 'http://127.0.0.1:1', LLM_API_KEY: 'cleared-later' },
+    'ACESTEP_BASE_URL=http://127.0.0.1:2\r\nAGENT_IMPORT_ROOTS=C:\\a b,D:\\c\r\nLLM_API_KEY=\r\n',
+  ),
+  { PATH: '/bin', ACESTEP_BASE_URL: 'http://127.0.0.1:2', AGENT_IMPORT_ROOTS: 'C:\\a b,D:\\c', LLM_API_KEY: '' },
+  'saved settings win over the snapshot, and a cleared setting stays cleared',
+);
 
 console.log('Vite dotenv provider precedence verification passed');
