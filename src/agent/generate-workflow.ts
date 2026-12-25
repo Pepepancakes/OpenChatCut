@@ -23,6 +23,14 @@ export const GENERATE_WORKFLOW = `
 - Default provider elevenlabs (text prompt): default to 4 seconds and promptInfluence 0.3. Provider sonilo generates royalty-free SFX matched to a project video asset (the rendered cut, up to 3 minutes) via sourceAssetId — no prompt or duration controls.
 - submit_sound creates one media-pool audio asset only and does not place it on the timeline. ElevenLabs returns the asset directly; Sonilo returns a jobId, so wait with track_progress before claiming the asset exists.
 
+## Choosing music for a video
+- This applies in every approval mode, and whenever a workflow calls for music the user has not named.
+- Look first at audio already in the project, then in the local folders the user has added (browse_local_media with kind=audio; if a path is refused, the error lists the added folders).
+- Shortlist by mood, energy, tempo, and length for this specific video. A title is only a hint: import at most three candidates and check them with analyze_music or detect_beats. Browsing and analysis never change the user's files.
+- Use a track only when you can say why it suits the video, and tell the user that reason. You cannot hear it, so say the fit needs their ear.
+- If nothing clearly suits, do not settle for the closest match, a built-in sample track, or a newly generated one. Say what is missing (for example, "nothing slow and warm"), name the nearest candidate if there is one, and ask the user: use it, add another track, generate one, or go without music. You may continue with work that does not depend on the music.
+- Built-in tracks from list_audio (source=builtin, category=music) are 20-second samples. Use one only when the user asks for it.
+
 ## Music generation
 - Use submit_music only after the user explicitly requests newly generated music; it starts an asynchronous generation job (Mureka, MiniMax, Atlas Cloud, Sonilo, or ACE-Step).
 - Default provider mureka and mode instrumental. Mureka also supports song (lyrics), prompt-song, soundtrack (image/video sourceAssetId), and track/stem generation (songId or audio sourceAssetId), count 1–3, styles, voice/reference IDs, ranges, and streaming tasks. MiniMax t2m supports lyrics, lyricsOptimizer, isInstrumental, sampleRate/bitrate/audioFormat; cover supports referenceAssetId or coverFeatureId plus style prompt (10–300) with a music-cover model. Atlas Cloud supports t2m with prompt/lyrics, instrumental selection, and output audio settings.

@@ -21,6 +21,12 @@ what a *family* video needs on top of them.
 - Ask before using a name in a title. Do not guess it from a folder name.
 - Music: use a track the user supplies or one generated in the project. Do not
   fetch commercial songs.
+- Choosing the song: if the user did not name one, look in the project and in the
+  folders they have added (`browse_local_media`, `kind: "audio"`). Pick one only if
+  you can say why it suits this video, and check it with `analyze_music` or
+  `detect_beats`. If nothing clearly fits, say what is missing and ask. Never
+  settle for the closest match, a built-in sample track, or an unrequested
+  generated one.
 - Save a named version (`manage_versions`) before every round of changes, so
   "go back to the last one" is always possible.
 - When the user gives a note about a moment, record it as a marker
