@@ -25,6 +25,12 @@ written. Where this file says something different, this file wins.
   Find the shots first, then import only the candidates.
 - Music: a track the user supplies or one generated in the project. Do not fetch
   commercial songs.
+- Choosing the song: if the user did not name one, look in the project and in the
+  folders they have added (`browse_local_media`, `kind: "audio"`). Pick one only if
+  you can say why it suits this video, and check it with `analyze_music` or
+  `detect_beats`. If nothing clearly fits, say what is missing and ask. Never
+  settle for the closest match, a built-in sample track, or an unrequested
+  generated one.
 - Save a named version (`manage_versions`) before every round of changes.
 
 ## 1. See the year

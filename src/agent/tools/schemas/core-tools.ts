@@ -91,12 +91,12 @@ export const CORE_TOOL_SCHEMAS: AgentToolSchema[] = [
   },
   {
     name: 'list_audio',
-    description: 'List available audio assets (music / SFX) that can be placed on audio tracks A1/A2.',
+    description: 'List available audio assets (music / SFX) that can be placed on audio tracks A1/A2. Built-in music (source=builtin) is short sample tracks, not a default: use one only when the user asks for it.',
     input_schema: { type: 'object', properties: {} },
   },
   {
     name: 'add_audio',
-    description: 'Add an audio asset (music/SFX) as a clip on an audio track (A1/A2). Appended to the track end unless startFrame is given.',
+    description: 'Add an audio asset (music/SFX) as a clip on an audio track (A1/A2). Appended to the track end unless startFrame is given. For music the user did not name, add it only if it clearly suits the video; otherwise ask the user.',
     input_schema: {
       type: 'object',
       properties: {
