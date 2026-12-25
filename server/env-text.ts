@@ -60,8 +60,9 @@ export function decodePersistedEnvValue(value: string): string {
 
 /** Parse the same dotenv subset emitted above for the Electron startup path.
  *  Lines may end in CRLF: Windows editors save a hand-written file that way, and
- *  `.` never matches `\r`, so splitting on `\n` alone silently dropped every line. */
-export function parseEnvText(text: string): Record<string, string> {
+ *  `.` never matches `\r`, so splitting on `\n` alone silently dropped every line.
+ *  `keepEmpty` also returns the `NAME=` tombstones an isolated profile keeps. */
+export function parseEnvText(text: string, keepEmpty = false): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
     const match = /^\s*([A-Z][A-Z0-9_]*)\s*=(.*)$/.exec(line);
@@ -75,7 +76,7 @@ export function parseEnvText(text: string): Record<string, string> {
       if (hash !== -1) value = value.slice(0, hash).trim();
     }
     value = value.replace(/\\\$/g, '$');
-    if (value) out[match[1]] = value;
+    if (value || keepEmpty) out[match[1]] = value;
   }
   return out;
 }
